@@ -713,6 +713,7 @@
   "data_center_addon.jei.simulator.cost": "%s Rechenleistung pro Wurf",
   "data_center_addon.jei.simulator.chance": "Chance pro Wurf: %s",
   "data_center_addon.jei.simulator.market": "Markt-Grundpreis: %s (Sales Terminal)",
+  "simulation.data_center_addon.meteorite": "Meteoriten-Simulation",
   "data_center_addon.configuration.commodities": "Rohstoffmarkt",
   "data_center_addon.configuration.commodityMarket": "Rohstoffmarkt",
   "data_center_addon.configuration.commodityMarket.tooltip": "Die Waren des Simulators am Sales Terminal verkaufen.",

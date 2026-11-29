@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ae2"
+    }
+  ],
+  "cost": 30000000,
+  "accent": "#7A6AD8",
+  "order": 80,
+  "loot": [
+    {
+      "item": "ae2:sky_dust",
+      "weight": 60
+    },
+    {
+      "item": "ae2:sky_stone_block",
+      "weight": 40
+    }
+  ]
+}

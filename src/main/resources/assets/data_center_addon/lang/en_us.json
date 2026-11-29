@@ -713,6 +713,7 @@
   "data_center_addon.jei.simulator.cost": "%s compute per roll",
   "data_center_addon.jei.simulator.chance": "Chance per roll: %s",
   "data_center_addon.jei.simulator.market": "Market base price: %s (Sales Terminal)",
+  "simulation.data_center_addon.meteorite": "Meteorite Simulation",
   "data_center_addon.configuration.commodities": "Commodity market",
   "data_center_addon.configuration.commodityMarket": "Commodity market",
   "data_center_addon.configuration.commodityMarket.tooltip": "Sell the Simulator's goods at the Sales Terminal.",
