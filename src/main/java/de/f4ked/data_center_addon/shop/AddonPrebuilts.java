@@ -99,6 +99,61 @@ public final class AddonPrebuilts {
         return builds.containsKey(entry);
     }
 
+    /** The line of one of the add-on's pre-built servers; null for any other entry. */
+    @Nullable
+    public static PrebuiltLine lineOf(ShopEntry entry) {
+        Build build = builds.get(entry);
+        return build != null ? build.line() : null;
+    }
+
+    /**
+     * Menu button ids that buy a pre-built server by its line, above Data Center's own (up to 3,000,000):
+     * {@code BUTTON_BASE + line}, plus {@link #BUTTON_BULK} for a stack.
+     */
+    static final int BUTTON_BASE = 4_100_000, BUTTON_BULK = 1_000;
+
+    /** The button id that buys the line's model on sale. */
+    public static int buttonId(PrebuiltLine line, boolean bulk) {
+        return BUTTON_BASE + (bulk ? BUTTON_BULK : 0) + line.ordinal();
+    }
+
+    /** The line a button id of {@link #buttonId} buys; null for other ids. */
+    @Nullable
+    public static PrebuiltLine lineOfButton(int id) {
+        int i = id - BUTTON_BASE;
+        if (i < 0 || i >= 2 * BUTTON_BULK) {
+            return null;
+        }
+        int ordinal = i % BUTTON_BULK;
+        PrebuiltLine[] lines = PrebuiltLine.values();
+        return ordinal < lines.length ? lines[ordinal] : null;
+    }
+
+    public static boolean bulkButton(int id) {
+        return id - BUTTON_BASE >= BUTTON_BULK;
+    }
+
+    /** Some model of the line, on sale or not (for the shop's refusal); null if the line has none. */
+    @Nullable
+    public static ShopEntry anyOf(PrebuiltLine line) {
+        for (Map.Entry<ShopEntry, Build> e : builds.entrySet()) {
+            if (e.getValue().line() == line) {
+                return e.getKey();
+            }
+        }
+        return null;
+    }
+
+    /** The model of the line on sale on that date, if any. */
+    public static Optional<ShopEntry> onSaleOf(PrebuiltLine line, LocalDate today) {
+        for (Map.Entry<ShopEntry, Build> e : builds.entrySet()) {
+            if (e.getValue().line() == line && onSale(e.getKey(), today)) {
+                return Optional.of(e.getKey());
+            }
+        }
+        return Optional.empty();
+    }
+
     public static boolean onSale(ShopEntry entry, LocalDate today) {
         Build build = builds.get(entry);
         return build != null && !today.isBefore(entry.releaseDate()) && today.isBefore(build.until());

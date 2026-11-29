@@ -2,9 +2,17 @@ package de.f4ked.data_center_addon.mixin;
 
 import com.example.datacenter.client.screen.ShopScreen;
 import de.f4ked.data_center_addon.client.ShopWidth;
+import com.example.datacenter.shop.ShopCatalog;
+import com.example.datacenter.shop.ShopEntry;
+import de.f4ked.data_center_addon.shop.AddonPrebuilts;
+import de.f4ked.data_center_addon.shop.PrebuiltLine;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
+import org.spongepowered.asm.mixin.injection.Redirect;
+
+import java.util.List;
 
 /**
  * Widens the Shop page with {@link ShopWidth#extra()}: the content width (250) and the widths
@@ -40,5 +48,19 @@ public abstract class ShopScreenMixin {
     @ModifyConstant(method = "renderContent", constant = @Constant(intValue = 234), require = 0)
     private int data_center_addon$textWidth(int width) {
         return width + ShopWidth.extra();
+    }
+
+    /** The add-on's pre-built servers are bought by their line, not by their index ({@code ShopMenuMixin}). */
+    @Redirect(method = "contentClicked", at = @At(value = "INVOKE",
+            target = "Lcom/example/datacenter/shop/ShopCatalog;buyButtonId(IZ)I"), require = 0)
+    private int data_center_addon$prebuiltButton(int index, boolean bulk) {
+        List<ShopEntry> entries = ShopCatalog.entries();
+        if (index >= 0 && index < entries.size()) {
+            PrebuiltLine line = AddonPrebuilts.lineOf(entries.get(index));
+            if (line != null) {
+                return AddonPrebuilts.buttonId(line, bulk);
+            }
+        }
+        return ShopCatalog.buyButtonId(index, bulk);
     }
 }
