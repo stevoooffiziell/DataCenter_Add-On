@@ -40,7 +40,6 @@ public final class Config {
     private static final ModConfigSpec.DoubleValue HOSTING_STORAGE_BOOST;
     private static final ModConfigSpec.BooleanValue CONTRACTS_ENABLED;
     private static final ModConfigSpec.DoubleValue CONTRACT_PAY;
-    private static final ModConfigSpec.BooleanValue DELIVERIES_ENABLED;
     private static final ModConfigSpec.BooleanValue HIDE_ORIGINAL_NETWORK;
     private static final ModConfigSpec.BooleanValue SWITCHES_NEED_POWER;
     private static final ModConfigSpec.BooleanValue CABLE_REACH_LIMITS;
@@ -76,6 +75,12 @@ public final class Config {
     private static final ModConfigSpec.IntValue SALES_HALF_LIFE;
     private static final ModConfigSpec.DoubleValue SALES_RECOVERY_DAYS;
     private static final ModConfigSpec.DoubleValue SALES_DEMAND_FLOOR;
+    private static final ModConfigSpec.BooleanValue MARKET_ENABLED;
+    private static final ModConfigSpec.DoubleValue MARKET_VALUE;
+    private static final ModConfigSpec.DoubleValue MARKET_VOLATILITY;
+    private static final ModConfigSpec.IntValue MARKET_DEPTH;
+    private static final ModConfigSpec.DoubleValue MARKET_RECOVERY_DAYS;
+    private static final ModConfigSpec.DoubleValue MARKET_FLOOR;
     private static final ModConfigSpec.DoubleValue HARDWARE_COST;
     private static final ModConfigSpec.BooleanValue MEKANISM_TIERS;
     private static final ModConfigSpec.BooleanValue AC_UNITS;
@@ -115,10 +120,6 @@ public final class Config {
         CONTRACT_PAY = builder
                 .comment("Multiplier for what contracts pay (daily pay, bonus and penalty).")
                 .defineInRange("contractPayMultiplier", 1.0, 0.1, 10.0);
-        DELIVERIES_ENABLED = builder
-                .comment("Delivery orders in the Hosting Manager (preview): clients that want servers, parts, cables or",
-                        "switches delivered before a deadline. Uses contractPayMultiplier too.")
-                .define("deliveries", true);
         builder.pop();
 
         builder.comment("The founding phase of a hosting company: help to get the first money together.").push("startup");
@@ -205,8 +206,8 @@ public final class Config {
                         "reputation comes from events instead. false: Data Center's own reputation.")
                 .define("reputationModel", true);
         ORDER_RENOWN = builder
-                .comment("Multiplier for the reputation (renown) contracts and delivery orders give and cost, with the",
-                        "reputation model on. Orders are meant to be the main source of renown.")
+                .comment("Multiplier for the reputation (renown) contracts give and cost, with the",
+                        "reputation model on. Contracts are meant to be the main source of renown.")
                 .defineInRange("orderRenown", 3.0, 0.0, 20.0);
         RUF_PER_PRODUCT = builder
                 .comment("Reputation per product: the share of a product's market you reach follows half your company's",
@@ -246,6 +247,31 @@ public final class Config {
                 .comment("Hardware Fab: components a part needs, as a multiple of half its Shop price. 1.0 = components",
                         "worth about 50 % of the Shop price, 2.0 = 100 %.")
                 .defineInRange("hardwareCost", 1.0, 0.1, 4.0);
+        builder.pop();
+
+        builder.comment("The commodity market of the Sales Terminal: it buys everything Data Center's Simulator can produce.",
+                "Prices move every in-game day and fall while much of one good is sold, as on Slime Rancher's plort market.")
+                .push("commodities");
+        MARKET_ENABLED = builder
+                .comment("Sell the Simulator's goods at the Sales Terminal.")
+                .define("commodityMarket", true);
+        MARKET_VALUE = builder
+                .comment("What one million bytes of simulation are worth on average, in USD. A good's base price is its share",
+                        "of a roll: rarer goods and dearer programs pay more. Goods the Purchase Terminal or the Shop sells",
+                        "are worth at most 80 % of their price there.")
+                .defineInRange("valuePerMegabyte", 1.0, 0.01, 1000.0);
+        MARKET_VOLATILITY = builder
+                .comment("How strongly prices move from day to day. 0 = fixed prices, 1 = normal, 2 = wild.")
+                .defineInRange("volatility", 1.0, 0.0, 3.0);
+        MARKET_DEPTH = builder
+                .comment("Items of one good sold at its base price until its price is down to halfway to the floor.")
+                .defineInRange("depthItems", 256, 1, 1_000_000);
+        MARKET_RECOVERY_DAYS = builder
+                .comment("In-game days until the saturation of a good has halved.")
+                .defineInRange("recoveryDays", 1.0, 0.1, 365.0);
+        MARKET_FLOOR = builder
+                .comment("Lowest share of the day's price a saturated good still pays.")
+                .defineInRange("demandFloor", 0.15, 0.0, 1.0);
         builder.pop();
 
         builder.comment("What the Shop sells beyond Data Center's own range.").push("shop");
@@ -342,9 +368,6 @@ public final class Config {
         return !SPEC.isLoaded() || CONTRACTS_ENABLED.get();
     }
 
-    public static boolean deliveriesEnabled() {
-        return !SPEC.isLoaded() || DELIVERIES_ENABLED.get();
-    }
 
     public static double contractPayMultiplier() {
         return SPEC.isLoaded() ? CONTRACT_PAY.get() : 1.0;
@@ -460,6 +483,30 @@ public final class Config {
 
     public static double machineEnergy() {
         return SPEC.isLoaded() ? MACHINE_ENERGY.get() : 1.0;
+    }
+
+    public static boolean marketEnabled() {
+        return !SPEC.isLoaded() || MARKET_ENABLED.get();
+    }
+
+    public static double marketValuePerMegabyte() {
+        return SPEC.isLoaded() ? MARKET_VALUE.get() : 1.0;
+    }
+
+    public static double marketVolatility() {
+        return SPEC.isLoaded() ? MARKET_VOLATILITY.get() : 1.0;
+    }
+
+    public static int marketDepthItems() {
+        return SPEC.isLoaded() ? MARKET_DEPTH.get() : 256;
+    }
+
+    public static double marketRecoveryDays() {
+        return SPEC.isLoaded() ? MARKET_RECOVERY_DAYS.get() : 1.0;
+    }
+
+    public static double marketDemandFloor() {
+        return SPEC.isLoaded() ? MARKET_FLOOR.get() : 0.15;
     }
 
     public static double salesPrices() {

@@ -142,7 +142,7 @@ public final class ContractService {
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
-        if (!(Config.contractsEnabled() || Config.deliveriesEnabled()) || server.getTickCount() % SAMPLE_TICKS != 0) {
+        if (!Config.contractsEnabled() || server.getTickCount() % SAMPLE_TICKS != 0) {
             return;
         }
         ServerLevel level = server.overworld();
@@ -173,10 +173,7 @@ public final class ContractService {
                 int days = (int) Math.min(MAX_CATCH_UP_DAYS, today - account.lastDay);
                 for (int i = 0; i < days; i++) {
                     long day = account.lastDay + i + 1;
-                    if (Config.contractsEnabled()) {
-                        settleDay(level, accountId, account, day);
-                    }
-                    DeliveryService.settleDay(level, accountId, account, day);
+                    settleDay(level, accountId, account, day);
                 }
                 account.lastDay = today;
                 dirty = true;
@@ -449,7 +446,7 @@ public final class ContractService {
         };
     }
 
-    /** A client's name (contracts and delivery orders share the clients). */
+    /** A client's name . */
     public static Component clientName(int client) {
         return Component.translatable("data_center_addon.contract.client." + client);
     }

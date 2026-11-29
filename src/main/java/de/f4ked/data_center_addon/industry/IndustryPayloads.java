@@ -7,7 +7,10 @@ import de.f4ked.data_center_addon.industry.hardware.HardwareFabMenu;
 import de.f4ked.data_center_addon.industry.manager.FactoryManagerMenu;
 import de.f4ked.data_center_addon.industry.manager.FactoryManagerService;
 import de.f4ked.data_center_addon.industry.manager.FactorySnapshot;
+import de.f4ked.data_center_addon.client.industry.ClientMarket;
 import de.f4ked.data_center_addon.client.industry.FactoryManagerClient;
+import de.f4ked.data_center_addon.industry.market.MarketService;
+import de.f4ked.data_center_addon.industry.market.MarketSnapshot;
 import com.example.datacenter.api.DataCenterApi;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -66,6 +69,24 @@ public final class IndustryPayloads {
         }
     }
 
+    /** The commodity market, to a player with a Sales Terminal open. */
+    public record MarketPayload(MarketSnapshot snapshot) implements CustomPacketPayload {
+        public static final Type<MarketPayload> TYPE =
+                new Type<>(ResourceLocation.fromNamespaceAndPath(Data_center_addon.MODID, "commodity_market"));
+        public static final StreamCodec<FriendlyByteBuf, MarketPayload> STREAM_CODEC = StreamCodec.of(
+                (buf, p) -> MarketSnapshot.STREAM_CODEC.encode(buf, p.snapshot),
+                buf -> new MarketPayload(MarketSnapshot.STREAM_CODEC.decode(buf)));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public static void sendMarket(ServerPlayer player, ServerLevel level) {
+        PacketDistributor.sendToPlayer(player, new MarketPayload(MarketService.snapshot(level)));
+    }
+
     public static void sendFactorySnapshot(ServerPlayer player, ServerLevel level, BlockPos pos) {
         PacketDistributor.sendToPlayer(player, new FactorySnapshotPayload(pos,
                 FactoryManagerService.snapshot(level, pos, DataCenterApi.accountOf(level, player.getUUID()))));
@@ -81,6 +102,9 @@ public final class IndustryPayloads {
             if (player.containerMenu instanceof FactoryManagerMenu menu && player.level() instanceof ServerLevel level) {
                 sendFactorySnapshot(player, level, menu.managerPos());
             }
+            if (player.containerMenu instanceof SalesTerminalMenu && player.level() instanceof ServerLevel level) {
+                sendMarket(player, level);
+            }
         }
     }
 
@@ -89,6 +113,8 @@ public final class IndustryPayloads {
         var registrar = event.registrar(HostingManagerPayloads.NETWORK_VERSION);
         registrar.playToClient(FactorySnapshotPayload.TYPE, FactorySnapshotPayload.STREAM_CODEC,
                 (payload, context) -> FactoryManagerClient.receive(payload.pos(), payload.snapshot()));
+        registrar.playToClient(MarketPayload.TYPE, MarketPayload.STREAM_CODEC,
+                (payload, context) -> ClientMarket.receive(payload.snapshot()));
         registrar.playToServer(HardwareSelect.TYPE, HardwareSelect.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof HardwareFabMenu menu
                     && menu.pos().equals(payload.pos())

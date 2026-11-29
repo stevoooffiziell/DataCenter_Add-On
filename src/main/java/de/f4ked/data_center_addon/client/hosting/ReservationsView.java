@@ -157,8 +157,7 @@ final class ReservationsView implements ManagerTab {
     }
 
     /**
-     * How many contracts can run, when the next place comes, and the chances of each rarity (delivery orders
-     * follow the same numbers).
+     * How many contracts can run, when the next place comes, and the chances of each rarity.
      */
     static List<Component> headerTooltip(int customerClass) {
         CustomerTier tier = CustomerTier.of(customerClass);

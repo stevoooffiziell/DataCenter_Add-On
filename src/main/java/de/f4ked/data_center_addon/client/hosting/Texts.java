@@ -27,11 +27,6 @@ final class Texts {
         return Component.translatable("data_center_addon.contract." + key).getString();
     }
 
-    /** {@code data_center_addon.delivery.<key>} */
-    static String delivery(String key) {
-        return Component.translatable("data_center_addon.delivery." + key).getString();
-    }
-
     /** {@code data_center_addon.startup.<key>} */
     static String startup(String key) {
         return Component.translatable("data_center_addon.startup." + key).getString();

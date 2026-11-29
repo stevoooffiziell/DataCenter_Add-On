@@ -10,6 +10,7 @@ import de.f4ked.data_center_addon.industry.chipfab.ChipFabStructure;
 import de.f4ked.data_center_addon.industry.hardware.HardwarePlan;
 import de.f4ked.data_center_addon.industry.machine.MachineKind;
 import de.f4ked.data_center_addon.industry.machine.MachineRecipe;
+import com.example.datacenter.registry.ModBlocks;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.helpers.IGuiHelper;
@@ -17,6 +18,7 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -28,7 +30,8 @@ import java.util.Map;
 
 /**
  * JEI pages for the add-on's industry: a page per factory machine and for the chip production line, the
- * Hardware Fab by kind of part, what the Purchase Terminal sells and what the Sales Terminal buys, and
+ * Hardware Fab by kind of part, what Data Center's Simulator produces (per program, with chances and
+ * market prices), what the Purchase Terminal sells and what the Sales Terminal buys, and
  * info pages for the multiblock parts and the Factory Manager.
  * <p>
  * Loaded by JEI itself ({@link JeiPlugin}); the add-on runs without JEI.
@@ -67,6 +70,7 @@ public class AddonJeiPlugin implements IModPlugin {
         registration.addRecipeCategories(new MachineCategory(gui, CHIP_FAB, Component.translatable("data_center_addon.jei.chip_fab"),
                 IndustryContent.CHIP_FAB_CONTROLLER.get(), ChipFabBlockEntity.INPUTS));
         registration.addRecipeCategories(new HardwareCategory(gui));
+        registration.addRecipeCategories(new SimulatorCategory(gui));
         registration.addRecipeCategories(new TradeCategory(gui, PURCHASE, Component.translatable("block.data_center_addon.purchase_terminal"),
                 IndustryContent.PURCHASE_TERMINAL.get(), true));
         registration.addRecipeCategories(new TradeCategory(gui, SALES, Component.translatable("block.data_center_addon.sales_terminal"),
@@ -101,6 +105,12 @@ public class AddonJeiPlugin implements IModPlugin {
         }
         registration.addRecipes(SALES, sell);
 
+        // the simulation programs are a data-pack registry: read from the server's synced registries
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection != null) {
+            registration.addRecipes(SimulatorCategory.TYPE, SimulatorCategory.entries(connection.registryAccess()));
+        }
+
         registration.addIngredientInfo(IndustryContent.CLEANROOM_WALL.get(), Component.translatable("data_center_addon.jei.info.chip_fab",
                 ChipFabStructure.MIN_WALLS, ChipFabStructure.WALLS_PER_UNIT, ChipFabStructure.MAX_UNITS));
         registration.addIngredientInfo(IndustryContent.LITHOGRAPHY_UNIT.get(), Component.translatable("data_center_addon.jei.info.chip_fab",
@@ -119,5 +129,6 @@ public class AddonJeiPlugin implements IModPlugin {
         registration.addRecipeCatalysts(HardwareCategory.TYPE, IndustryContent.HARDWARE_FAB.get());
         registration.addRecipeCatalysts(PURCHASE, IndustryContent.PURCHASE_TERMINAL.get());
         registration.addRecipeCatalysts(SALES, IndustryContent.SALES_TERMINAL.get());
+        registration.addRecipeCatalysts(SimulatorCategory.TYPE, ModBlocks.SIMULATOR.get());
     }
 }

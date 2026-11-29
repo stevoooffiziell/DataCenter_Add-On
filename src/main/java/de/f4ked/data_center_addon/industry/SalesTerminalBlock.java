@@ -95,6 +95,7 @@ public class SalesTerminalBlock extends BaseEntityBlock {
                 return InteractionResult.CONSUME;
             }
             serverPlayer.openMenu(be, buf -> buf.writeBlockPos(pos));
+            IndustryPayloads.sendMarket(serverPlayer, serverLevel);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

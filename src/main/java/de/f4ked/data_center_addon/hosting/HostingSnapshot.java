@@ -1,20 +1,18 @@
 package de.f4ked.data_center_addon.hosting;
 
 import de.f4ked.data_center_addon.hosting.contract.ContractService;
-import de.f4ked.data_center_addon.hosting.contract.DeliveryService;
 import de.f4ked.data_center_addon.hosting.startup.Milestone;
 import de.f4ked.data_center_addon.hosting.startup.StartupService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * What the Hosting Manager shows: the hosting racks reachable over its network, the customer
- * segments on them, the account's contracts, delivery orders and founding phase, and the totals.
+ * segments on them, the account's contracts and founding phase, and the totals.
  * Built on the server ({@link HostingManagerService}), sent to the player who has the manager open.
  * Every record carries its own {@code STREAM_CODEC}.
  *
@@ -28,11 +26,11 @@ import java.util.List;
  */
 public record HostingSnapshot(boolean connected, int reputation, int customerClass, int foreignRacks,
                               Network network, List<Rack> racks, List<Segment> segments, List<Contract> contracts,
-                              List<Delivery> deliveries, Startup startup, Market market, Standing standing,
+                              Startup startup, Market market, Standing standing,
                               double ticksPerDay) {
 
     public static final HostingSnapshot EMPTY = new HostingSnapshot(false, 0, 0, 0, Network.NONE, List.of(), List.of(), List.of(),
-            List.of(), Startup.NONE, Market.NONE, Standing.NONE, 1000);
+            Startup.NONE, Market.NONE, Standing.NONE, 1000);
 
     /** Ticks in one real hour (the unit of the Hosting Rack's own "Rate: $/h"). */
     public static final double TICKS_PER_HOUR = 20.0 * 3600.0;
@@ -79,14 +77,6 @@ public record HostingSnapshot(boolean connected, int reputation, int customerCla
 
     public List<Contract> offers() {
         return contracts.stream().filter(Contract::offer).toList();
-    }
-
-    public List<Delivery> runningDeliveries() {
-        return deliveries.stream().filter(d -> !d.offer).toList();
-    }
-
-    public List<Delivery> deliveryOffers() {
-        return deliveries.stream().filter(Delivery::offer).toList();
     }
 
     // ------------------------------------------------------------------ racks and network
@@ -152,7 +142,7 @@ public record HostingSnapshot(boolean connected, int reputation, int customerCla
                 buf -> new Segment(buf.readVarInt(), buf.readDouble(), buf.readVarLong()));
     }
 
-    // ------------------------------------------------------------------ contracts and deliveries
+    // ------------------------------------------------------------------ contracts
 
     /**
      * A running hosting contract or an offer ({@link ContractService}).
@@ -206,62 +196,6 @@ public record HostingSnapshot(boolean connected, int reputation, int customerCla
                         buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(),
                         buf.readVarInt(), buf.readDouble(), buf.readVarInt(), buf.readFloat(), buf.readVarInt(), buf.readBoolean(),
                         buf.readBoolean(), buf.readVarInt()));
-    }
-
-    /**
-     * A delivery order or an offer ({@link DeliveryService}).
-     *
-     * @param days     days the client gives from accepting
-     * @param daysLeft running: days left to deliver (1 = today is the last); offer: days it stays open
-     */
-    public record Delivery(int id, boolean offer, int client, List<Goal> goals, long payCents, int reputation, int days,
-                           int daysLeft, int rarity) {
-        public int delivered() {
-            return goals.stream().mapToInt(Goal::delivered).sum();
-        }
-
-        public int total() {
-            return goals.stream().mapToInt(Goal::count).sum();
-        }
-
-        /** Whether the player carries something this delivery still needs. */
-        public boolean canDeliver() {
-            return goals.stream().anyMatch(g -> g.delivered < g.count && g.inInventory > 0);
-        }
-
-        public static final StreamCodec<FriendlyByteBuf, Delivery> STREAM_CODEC = StreamCodec.of(
-                (buf, d) -> {
-                    buf.writeVarInt(d.id);
-                    buf.writeBoolean(d.offer);
-                    buf.writeVarInt(d.client);
-                    writeList(buf, d.goals, Goal.STREAM_CODEC);
-                    buf.writeVarLong(d.payCents);
-                    buf.writeVarInt(d.reputation);
-                    buf.writeVarInt(d.days);
-                    buf.writeVarInt(d.daysLeft);
-                    buf.writeVarInt(d.rarity);
-                },
-                buf -> new Delivery(buf.readVarInt(), buf.readBoolean(), buf.readVarInt(), readList(buf, Goal.STREAM_CODEC, 8),
-                        buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
-    }
-
-    /**
-     * One goal of a delivery.
-     *
-     * @param kind        {@code DeliveryService.GoalKind} ordinal
-     * @param item        the item wanted (ITEM) or shown as icon
-     * @param inInventory matching items in the viewing player's inventory
-     */
-    public record Goal(int kind, ResourceLocation item, int count, int delivered, int inInventory) {
-        public static final StreamCodec<FriendlyByteBuf, Goal> STREAM_CODEC = StreamCodec.of(
-                (buf, g) -> {
-                    buf.writeVarInt(g.kind);
-                    buf.writeResourceLocation(g.item);
-                    buf.writeVarInt(g.count);
-                    buf.writeVarInt(g.delivered);
-                    buf.writeVarInt(g.inInventory);
-                },
-                buf -> new Goal(buf.readVarInt(), buf.readResourceLocation(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
     }
 
     // ------------------------------------------------------------------ founding phase
@@ -616,7 +550,6 @@ public record HostingSnapshot(boolean connected, int reputation, int customerCla
                 writeList(buf, s.racks, Rack.STREAM_CODEC);
                 writeList(buf, s.segments, Segment.STREAM_CODEC);
                 writeList(buf, s.contracts, Contract.STREAM_CODEC);
-                writeList(buf, s.deliveries, Delivery.STREAM_CODEC);
                 Startup.STREAM_CODEC.encode(buf, s.startup);
                 Market.STREAM_CODEC.encode(buf, s.market);
                 Standing.STREAM_CODEC.encode(buf, s.standing);
@@ -624,7 +557,7 @@ public record HostingSnapshot(boolean connected, int reputation, int customerCla
             },
             buf -> new HostingSnapshot(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                     Network.STREAM_CODEC.decode(buf), readList(buf, Rack.STREAM_CODEC, 4096), readList(buf, Segment.STREAM_CODEC, 64),
-                    readList(buf, Contract.STREAM_CODEC, 64), readList(buf, Delivery.STREAM_CODEC, 64), Startup.STREAM_CODEC.decode(buf),
+                    readList(buf, Contract.STREAM_CODEC, 64), Startup.STREAM_CODEC.decode(buf),
                     Market.STREAM_CODEC.decode(buf), Standing.STREAM_CODEC.decode(buf), buf.readDouble()));
 
     private static <T> void writeList(FriendlyByteBuf buf, List<T> list, StreamCodec<FriendlyByteBuf, T> codec) {

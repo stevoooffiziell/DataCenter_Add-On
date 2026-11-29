@@ -4,7 +4,6 @@ import com.example.datacenter.api.DataCenterApi;
 import de.f4ked.data_center_addon.Data_center_addon;
 import de.f4ked.data_center_addon.client.hosting.HostingManagerClient;
 import de.f4ked.data_center_addon.hosting.contract.ContractService;
-import de.f4ked.data_center_addon.hosting.contract.DeliveryService;
 import de.f4ked.data_center_addon.hosting.market.MarketService;
 import de.f4ked.data_center_addon.hosting.reputation.Campaigns;
 import de.f4ked.data_center_addon.hosting.startup.StartupService;
@@ -84,24 +83,6 @@ public final class HostingManagerPayloads {
         }
     }
 
-    /** Accept, decline, deliver to or cancel a delivery order, from the manager's Contracts tab. */
-    public record DeliveryChange(BlockPos manager, int delivery, DeliveryService.Action action) implements CustomPacketPayload {
-        public static final Type<DeliveryChange> TYPE =
-                new Type<>(ResourceLocation.fromNamespaceAndPath(Data_center_addon.MODID, "hosting_delivery"));
-        public static final StreamCodec<FriendlyByteBuf, DeliveryChange> STREAM_CODEC = StreamCodec.of(
-                (buf, c) -> {
-                    buf.writeBlockPos(c.manager);
-                    buf.writeVarInt(c.delivery);
-                    buf.writeEnum(c.action);
-                },
-                buf -> new DeliveryChange(buf.readBlockPos(), buf.readVarInt(), buf.readEnum(DeliveryService.Action.class)));
-
-        @Override
-        public Type<? extends CustomPacketPayload> type() {
-            return TYPE;
-        }
-    }
-
     /** Take or repay the founding loan, from the manager's Startup tab. */
     public record StartupChange(BlockPos manager, StartupService.Action action) implements CustomPacketPayload {
         public static final Type<StartupChange> TYPE =
@@ -173,14 +154,6 @@ public final class HostingManagerPayloads {
             if (context.player() instanceof ServerPlayer player && player.level() instanceof ServerLevel level
                     && player.containerMenu instanceof HostingManagerMenu menu && menu.managerPos().equals(payload.manager())) {
                 ContractService.apply(level, DataCenterApi.accountOf(level, player.getUUID()), payload.contract(), payload.action());
-                sendSnapshot(player, level, payload.manager());
-            }
-        });
-        registrar.playToServer(DeliveryChange.TYPE, DeliveryChange.STREAM_CODEC, (payload, context) -> {
-            if (context.player() instanceof ServerPlayer player && player.level() instanceof ServerLevel level
-                    && player.containerMenu instanceof HostingManagerMenu menu && menu.managerPos().equals(payload.manager())) {
-                DeliveryService.apply(player, level, DataCenterApi.accountOf(level, player.getUUID()), payload.delivery(),
-                        payload.action());
                 sendSnapshot(player, level, payload.manager());
             }
         });

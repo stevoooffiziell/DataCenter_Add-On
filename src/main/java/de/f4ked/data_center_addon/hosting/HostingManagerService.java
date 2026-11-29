@@ -16,9 +16,7 @@ import com.example.datacenter.net.ComputeNets;
 import com.example.datacenter.net.NetNode;
 import com.example.datacenter.net.NetStatus;
 import com.example.datacenter.wallet.OwnerMessages;
-import de.f4ked.data_center_addon.hosting.contract.ContractBook;
 import de.f4ked.data_center_addon.hosting.contract.ContractService;
-import de.f4ked.data_center_addon.hosting.contract.DeliveryService;
 import de.f4ked.data_center_addon.hosting.market.MarketService;
 import de.f4ked.data_center_addon.hosting.reputation.ReputationService;
 import de.f4ked.data_center_addon.hosting.startup.StartupService;
@@ -117,7 +115,6 @@ public final class HostingManagerService {
         return new HostingSnapshot(connected, (int) Math.round(reputation.getPoints()),
                 ClassRules.tier(level.getServer(), account).ordinal(),
                 foreign, network(level, manager), List.copyOf(racks), segments(level, pools), ContractService.snapshot(level, account),
-                DeliveryService.snapshot(level, account, ContractBook.get(level.getServer()).account(account), player.getInventory()),
                 StartupService.snapshot(level, account), MarketService.snapshot(level, account),
                 ReputationService.snapshot(level, account),
                 24.0 / MiningEra.fictionalHoursPerTick());

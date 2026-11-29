@@ -15,7 +15,7 @@ import java.util.UUID;
  * 1000; up to {@link ClassRules#MAX_RENOWN} with the reputation model on), but with the reputation model
  * on they only grow through what the account does:
  * <ul>
- *   <li>finished contracts and delivery orders,</li>
+ *   <li>finished contracts,</li>
  *   <li>new customers: {@link #PER_CUSTOMER} for every customer above the most it ever had, once that
  *       customer has had its first {@link #FIRST_MONTH_DAYS} days without a disruption,</li>
  *   <li>milestones,</li>

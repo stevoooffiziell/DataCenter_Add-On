@@ -13,7 +13,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 
-/** The open Sales Terminal: its inbox (products only) beside the player's inventory, prices and demand as data. */
+/** The open Sales Terminal: its inbox (what it buys) beside the player's inventory, prices and demand as data. */
 public class SalesTerminalMenu extends AbstractContainerMenu {
     /** Layout shared with the screen. */
     public static final int INBOX_X = 306, INBOX_Y = 46, INV_X = 306, INV_Y = 122;
@@ -26,7 +26,7 @@ public class SalesTerminalMenu extends AbstractContainerMenu {
         this(id, inventory, pos, new ItemStackHandler(SalesTerminalBlockEntity.SLOTS) {
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return Product.byItem(stack.getItem()) != null;
+                return SalesTerminalBlockEntity.buys(inventory.player.level(), stack);
             }
         }, new SimpleContainerData(SalesTerminalBlockEntity.DATA_COUNT));
     }

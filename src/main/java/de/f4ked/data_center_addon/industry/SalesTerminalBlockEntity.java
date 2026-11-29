@@ -19,12 +19,17 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
+import de.f4ked.data_center_addon.industry.market.CommodityMarket;
+import de.f4ked.data_center_addon.industry.market.MarketCatalog;
+import de.f4ked.data_center_addon.industry.market.MarketService;
+
 import java.util.UUID;
 
 /**
- * The Sales Terminal: buys the factory's materials and components ({@link Product}). Whatever lands in
- * its inbox (by hand, hopper or pipe) is sold once a second at the current market price
- * ({@link SalesMarket}) and paid into the owner's wallet. Only products are taken; nothing comes out.
+ * The Sales Terminal: buys the factory's materials and components ({@link Product}) and, on the commodity
+ * market, everything Data Center's Simulator produces ({@link MarketService}). Whatever lands in its inbox
+ * (by hand, hopper or pipe) is sold once a second at the current price ({@link SalesMarket},
+ * {@link CommodityMarket}) and paid into the owner's wallet. Only what it buys is taken; nothing comes out.
  */
 public class SalesTerminalBlockEntity extends BlockEntity implements MenuProvider {
     public static final int SLOTS = 9;
@@ -38,7 +43,7 @@ public class SalesTerminalBlockEntity extends BlockEntity implements MenuProvide
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return Product.byItem(stack.getItem()) != null;
+            return buys(level, stack);
         }
     };
 
@@ -119,6 +124,11 @@ public class SalesTerminalBlockEntity extends BlockEntity implements MenuProvide
         super(IndustryContent.SALES_TERMINAL_ENTITY.get(), pos, state);
     }
 
+    /** Whether the terminal buys the item: a factory product or a good of the commodity market. */
+    public static boolean buys(@Nullable Level level, ItemStack stack) {
+        return Product.byItem(stack.getItem()) != null || level != null && MarketService.good(level, stack.getItem()) != null;
+    }
+
     public ItemStackHandler inbox() {
         return inbox;
     }
@@ -155,13 +165,21 @@ public class SalesTerminalBlockEntity extends BlockEntity implements MenuProvide
         boolean sold = false;
         for (int i = 0; i < SLOTS; i++) {
             ItemStack stack = inbox.getStackInSlot(i);
-            Product p = stack.isEmpty() ? null : Product.byItem(stack.getItem());
-            if (p == null) {
+            if (stack.isEmpty()) {
                 continue;
             }
-            double pay = market.sell(account, p, p.baseCents(date), stack.getCount(), today);
-            owedCents += pay;
-            IndustryStats.get(server.getServer()).sold(account, p, stack.getCount(), Math.round(pay), today);
+            Product p = Product.byItem(stack.getItem());
+            if (p != null) {
+                double pay = market.sell(account, p, p.baseCents(date), stack.getCount(), today);
+                owedCents += pay;
+                IndustryStats.get(server.getServer()).sold(account, p, stack.getCount(), Math.round(pay), today);
+            } else {
+                MarketCatalog.Good good = MarketService.good(server, stack.getItem());
+                if (good == null) {
+                    continue;
+                }
+                owedCents += MarketService.sell(server, good, stack.getCount());
+            }
             inbox.setStackInSlot(i, ItemStack.EMPTY);
             sold = true;
         }
