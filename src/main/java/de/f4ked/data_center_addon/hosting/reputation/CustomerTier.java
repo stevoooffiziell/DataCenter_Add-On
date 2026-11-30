@@ -20,19 +20,19 @@ import java.util.Locale;
  */
 public enum CustomerTier {
     HOBBYISTS(CustomerClass.HOBBYISTS, CertificationTier.NONE, 0, 0, 1.00, 1.00),
-    FREELANCERS(CustomerClass.HOBBYISTS, CertificationTier.NONE, 0.75, 50, 1.04, 0.15),
-    SMALL_BUSINESS(CustomerClass.SMALL_BUSINESS, CertificationTier.NONE, 0.80, 100, 1.08, 0.15),
-    STARTUPS(CustomerClass.SMALL_BUSINESS, CertificationTier.NONE, 0.85, 150, 1.12, 0.15),
-    MID_MARKET(CustomerClass.MID_MARKET, CertificationTier.TIER_I, 0.90, 200, 1.18, 0.15),
-    E_COMMERCE(CustomerClass.MID_MARKET, CertificationTier.TIER_I, 0.92, 300, 1.24, 0.15),
-    ENTERPRISE(CustomerClass.ENTERPRISE, CertificationTier.TIER_II, 0.95, 400, 1.30, 0.15),
-    CORPORATIONS(CustomerClass.ENTERPRISE, CertificationTier.TIER_II, 0.96, 500, 1.37, 0.10),
-    FINANCE(CustomerClass.FINANCE, CertificationTier.TIER_III, 0.98, 600, 1.45, 0.10),
-    HEALTHCARE(CustomerClass.FINANCE, CertificationTier.TIER_III, 0.985, 850, 1.55, 0.08),
-    GOVERNMENT(CustomerClass.FINANCE, CertificationTier.TIER_III, 0.99, 1150, 1.65, 0.08),
-    TELECOM(CustomerClass.FINANCE, CertificationTier.TIER_IV, 0.99, 1500, 1.76, 0.07),
-    HYPERSCALERS(CustomerClass.FINANCE, CertificationTier.TIER_IV, 0.993, 1950, 1.88, 0.06),
-    CRITICAL_INFRASTRUCTURE(CustomerClass.FINANCE, CertificationTier.TIER_IV, 0.995, 2400, 2.00, 0.05);
+    FREELANCERS(CustomerClass.HOBBYISTS, CertificationTier.NONE, 0.75, 30, 1.10, 0.15),
+    SMALL_BUSINESS(CustomerClass.SMALL_BUSINESS, CertificationTier.NONE, 0.80, 75, 1.20, 0.15),
+    STARTUPS(CustomerClass.SMALL_BUSINESS, CertificationTier.NONE, 0.85, 120, 1.30, 0.15),
+    MID_MARKET(CustomerClass.MID_MARKET, CertificationTier.TIER_I, 0.90, 175, 1.45, 0.15),
+    E_COMMERCE(CustomerClass.MID_MARKET, CertificationTier.TIER_I, 0.92, 275, 1.60, 0.15),
+    ENTERPRISE(CustomerClass.ENTERPRISE, CertificationTier.TIER_II, 0.95, 400, 1.75, 0.15),
+    CORPORATIONS(CustomerClass.ENTERPRISE, CertificationTier.TIER_II, 0.96, 500, 1.90, 0.10),
+    FINANCE(CustomerClass.FINANCE, CertificationTier.TIER_III, 0.98, 600, 2.05, 0.10),
+    HEALTHCARE(CustomerClass.FINANCE, CertificationTier.TIER_III, 0.985, 850, 2.20, 0.08),
+    GOVERNMENT(CustomerClass.FINANCE, CertificationTier.TIER_III, 0.99, 1150, 2.35, 0.08),
+    TELECOM(CustomerClass.FINANCE, CertificationTier.TIER_IV, 0.99, 1500, 2.50, 0.07),
+    HYPERSCALERS(CustomerClass.FINANCE, CertificationTier.TIER_IV, 0.993, 1950, 2.65, 0.06),
+    CRITICAL_INFRASTRUCTURE(CustomerClass.FINANCE, CertificationTier.TIER_IV, 0.995, 2400, 2.80, 0.05);
 
     private static final CustomerTier[] VALUES = values();
 

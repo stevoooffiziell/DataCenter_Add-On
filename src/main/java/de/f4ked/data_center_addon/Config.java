@@ -59,6 +59,11 @@ public final class Config {
     private static final ModConfigSpec.DoubleValue PREPAY_DISCOUNT;
     private static final ModConfigSpec.BooleanValue MARKET_MODEL;
     private static final ModConfigSpec.DoubleValue CLOSE_RATE;
+    private static final ModConfigSpec.DoubleValue MARKET_SHARE;
+    private static final ModConfigSpec.DoubleValue AWARENESS_MONTHS;
+    private static final ModConfigSpec.DoubleValue SHARED_NET_SHARE;
+    private static final ModConfigSpec.DoubleValue SHARED_RESOURCE_NEED;
+    private static final ModConfigSpec.IntValue BALANCE_VERSION;
     private static final ModConfigSpec.DoubleValue WORD_OF_MOUTH;
     private static final ModConfigSpec.DoubleValue CHURN_GOOD;
     private static final ModConfigSpec.DoubleValue CHURN_BAD;
@@ -122,6 +127,15 @@ public final class Config {
                 .comment("Hosting contracts in the Hosting Manager: clients that want places of one product kept free",
                         "for a number of in-game days. Paid daily, with a bonus at the end and a penalty if they fail.")
                 .define("contracts", true);
+        SHARED_NET_SHARE = builder
+                .comment("Share of a shared web or mail hosting customer's price that is profit (Data Center: 0.10 for web,",
+                        "0.15 for mail). Reseller, game, VPS and colocation keep Data Center's values.")
+                .defineInRange("sharedNetShare", 0.25, 0.05, 1.0);
+        SHARED_RESOURCE_NEED = builder
+                .comment("Multiplier for what a shared web, mail or reseller customer needs of a server (compute, RAM and",
+                        "disk). 1.0 = Data Center's values, where one server holds a whole market; higher values mean more",
+                        "servers for the same customers.")
+                .defineInRange("sharedResourceNeed", 3.0, 1.0, 10.0);
         CONTRACT_PAY = builder
                 .comment("Multiplier for what contracts pay (daily pay, bonus and penalty).")
                 .defineInRange("contractPayMultiplier", 1.0, 0.1, 10.0);
@@ -160,7 +174,7 @@ public final class Config {
                 .defineInRange("veteranReputation", 150, 0, 1000);
         SETUP_FEE = builder
                 .comment("One-time setup fee every new customer pays, in months of the product's list price. 0 turns it off.")
-                .defineInRange("setupFeeMonths", 1.0, 0.0, 12.0);
+                .defineInRange("setupFeeMonths", 0.5, 0.0, 12.0);
         MILESTONE_REWARDS = builder
                 .comment("Multiplier for the milestone rewards (customers, customer classes, first contract, ...). 0 turns them off.")
                 .defineInRange("milestoneRewards", 1.0, 0.0, 100.0);
@@ -182,8 +196,16 @@ public final class Config {
                 .define("marketModel", true);
         CLOSE_RATE = builder
                 .comment("Share of the gap between your reachable potential and your customers that becomes customers",
-                        "per game month. 0.25 = 63 % of the gap is closed in about 4 game months.")
-                .defineInRange("closeRate", 0.25, 0.01, 1.0);
+                        "per game month. 0.5 = 63 % of the gap is closed in about 2 game months.")
+                .defineInRange("closeRate", 0.5, 0.01, 1.0);
+        MARKET_SHARE = builder
+                .comment("Share of a product's pool of potential customers a company reaches with 0 reputation, fully known",
+                        "and at list price, before competitors, customer classes and Ruf. 0.2 = Data Center's own customer",
+                        "numbers (the pool is five times Data Center's equilibrium).")
+                .defineInRange("marketShare", 0.33, 0.05, 1.0);
+        AWARENESS_MONTHS = builder
+                .comment("Game months in which the awareness of a product you offer grows 63 % of the way to fully known.")
+                .defineInRange("awarenessMonths", 1.0, 0.1, 12.0);
         WORD_OF_MOUTH = builder
                 .comment("Word of mouth: new customers per game month that every customer brings, while the reachable",
                         "potential is not used up (logistic growth). 0 turns it off.")
@@ -336,6 +358,10 @@ public final class Config {
                 .define("cableReachLimits", true);
         builder.pop();
 
+        BALANCE_VERSION = builder
+                .comment("Internal: which balance changes this file has taken over. Do not change.")
+                .defineInRange("balanceVersion", 0, 0, 1000);
+
         builder.comment("FTB Quests guide and release calendar.").push("quests");
         INSTALL_QUESTS = builder
                 .comment("Add the add-on's chapters (a guide and a release calendar) to the FTB Quests quest book when a",
@@ -359,8 +385,23 @@ public final class Config {
         if (config.getSpec() != SPEC) {
             return;
         }
+        boolean changed = false;
         if (new HashSet<>(HIDDEN_CATEGORIES.get()).equals(new HashSet<>(OLD_DEFAULT_HIDDEN_CATEGORIES))) {
             HIDDEN_CATEGORIES.set(DEFAULT_HIDDEN_CATEGORIES);
+            changed = true;
+        }
+        if (BALANCE_VERSION.get() < 1) {
+            // 1.14.2: faster start; values still at the old defaults take the new ones
+            if (Math.abs(CLOSE_RATE.get() - 0.25) < 1e-9) {
+                CLOSE_RATE.set(0.5);
+            }
+            if (Math.abs(SETUP_FEE.get() - 1.0) < 1e-9) {
+                SETUP_FEE.set(0.5);
+            }
+            BALANCE_VERSION.set(1);
+            changed = true;
+        }
+        if (changed) {
             SPEC.save();
         }
     }
@@ -454,7 +495,7 @@ public final class Config {
     }
 
     public static double setupFeeMonths() {
-        return SPEC.isLoaded() ? SETUP_FEE.get() : 1.0;
+        return SPEC.isLoaded() ? SETUP_FEE.get() : 0.5;
     }
 
     public static double milestoneRewards() {
@@ -474,7 +515,23 @@ public final class Config {
     }
 
     public static double closeRate() {
-        return SPEC.isLoaded() ? CLOSE_RATE.get() : 0.25;
+        return SPEC.isLoaded() ? CLOSE_RATE.get() : 0.5;
+    }
+
+    public static double marketShare() {
+        return SPEC.isLoaded() ? MARKET_SHARE.get() : 0.33;
+    }
+
+    public static double awarenessMonths() {
+        return SPEC.isLoaded() ? AWARENESS_MONTHS.get() : 1.0;
+    }
+
+    public static double sharedNetShare() {
+        return SPEC.isLoaded() ? SHARED_NET_SHARE.get() : 0.25;
+    }
+
+    public static double sharedResourceNeed() {
+        return SPEC.isLoaded() ? SHARED_RESOURCE_NEED.get() : 3.0;
     }
 
     public static double wordOfMouth() {

@@ -19,15 +19,15 @@ import java.util.UUID;
  * <ul>
  *   <li><b>Competition</b>: the world's fictional competitors ({@link Competitors}).</li>
  *   <li><b>Market events</b>: dotcom boom and crash, Web 2.0 boom, financial crisis ({@link MarketEvents}).</li>
- *   <li><b>Base share</b>: {@code 1 / POOL_FACTOR}, so at 0 reputation and fully known the potential
- *       equals Data Center's own customer equilibrium.</li>
+ *   <li><b>Base share</b>: {@link Config#marketShare()} (0.33 by default; {@code 1 / POOL_FACTOR} = 0.2
+ *       would be Data Center's own customer equilibrium at 0 reputation and fully known).</li>
  *   <li><b>Reputation</b>: ×1 at 0 points up to ×2 at 1000, and on to ×2.5 at 2500.</li>
  *   <li><b>Customer classes</b>: every customer class the account has unlocked opens a sub-pool of its
  *       own ({@link CustomerTier#pool}): 15 % of the hobbyist pool each for the lower classes, down to
  *       5 % for the top class. Their customers pay better (they lean to the better paying
  *       segments).</li>
  *   <li><b>Awareness</b>: ×0.5 for a product nobody knows the account for, up to ×1. It grows while the
- *       account offers places of the product (63 % of the way in {@link #AWARENESS_UP_MONTHS} game
+ *       account offers places of the product (63 % of the way in {@link Config#awarenessMonths()} game
  *       months) and fades slowly while it offers none.</li>
  *   <li><b>Price</b>: the account sets each product's price from −30 % to +50 % of the list price. Each
  *       10 % cheaper raises the share by {@link #PRICE_ELASTICITY} × 10 %, each 10 % dearer lowers it as
@@ -37,9 +37,10 @@ import java.util.UUID;
  * New customers close the gap between potential and customers and come by word of mouth ({@link #step}).
  */
 public final class MarketModel {
-    public static final double BASE_SHARE = 1.0 / MarketPool.POOL_FACTOR;
     /** Time constant of awareness growing while places are offered, in game months. */
-    static final double AWARENESS_UP_MONTHS = 2.0;
+    static double awarenessUpMonths() {
+        return Config.awarenessMonths();
+    }
     /** Time constant of awareness fading while no places are offered, in game months. */
     static final double AWARENESS_DOWN_MONTHS = 6.0;
     static final double AWARENESS_FLOOR = 0.5;
@@ -102,7 +103,7 @@ public final class MarketModel {
         double classes = classFactor(unlocked);
         double price = Config.marketModel() ? demandFactor(entry.priceStep) : 1.0;
         return new Reach(pool, market, rivals, rep, aware, classes, price, ruf, 1.0, 1,
-                pool * rivals * BASE_SHARE * rep * aware * classes * price * ruf);
+                pool * rivals * Config.marketShare() * rep * aware * classes * price * ruf);
     }
 
     /**
@@ -187,7 +188,7 @@ public final class MarketModel {
             // accounts that already sell the product are known for it
             e.awareness = customers > 0 ? 1 : 0;
         } else if (places > 0) {
-            e.awareness += (1 - e.awareness) * Math.min(1, dtMonths / AWARENESS_UP_MONTHS);
+            e.awareness += (1 - e.awareness) * Math.min(1, dtMonths / awarenessUpMonths());
         } else {
             e.awareness -= e.awareness * Math.min(1, dtMonths / AWARENESS_DOWN_MONTHS);
         }

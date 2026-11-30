@@ -22,6 +22,8 @@
     "ShopGroupMixin",
     "ShopMenuMixin",
     "ShopPricingMixin",
+    "HostingModeRatesMixin",
+    "OperatingSystemMixin",
     "StarterKitMixin"
   ],
   "client": [

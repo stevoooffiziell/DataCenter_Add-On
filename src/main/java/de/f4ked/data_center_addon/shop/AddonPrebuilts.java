@@ -176,6 +176,48 @@ public final class AddonPrebuilts {
         return build != null && !today.isBefore(entry.releaseDate()) && today.isBefore(build.until());
     }
 
+    /**
+     * What a pre-built server holds, as a hosting rack counts it, for the balance report.
+     *
+     * @param compute   compute per tick of its CPUs (with memory bandwidth and the best RAM multiplier)
+     * @param ramMb     RAM in MB
+     * @param diskGb    storage in GB
+     * @param parts     the shop entries it is built of, with their counts (without the chassis)
+     * @param markup    the line's markup on the parts
+     */
+    public record Hardware(double compute, double ramMb, double diskGb, Map<ShopEntry, Integer> parts, double markup) {
+    }
+
+    @Nullable
+    public static Hardware hardwareOf(ShopEntry entry) {
+        Build build = builds.get(entry);
+        if (build == null) {
+            return null;
+        }
+        double cpuCompute = 0, ramMultiplier = 1, ramMb = 0, diskGb = 0;
+        Map<ShopEntry, Integer> parts = new IdentityHashMap<>();
+        for (Part part : build.parts()) {
+            parts.merge(part.entry(), part.count(), Integer::sum);
+            ItemStack stack = part.entry().createStack();
+            Object spec = PartPacks.spec(stack);
+            if (spec instanceof ProcessorSpec p && p.getKind() == ProcessorKind.CPU) {
+                double bw = p.getMemoryBandwidthMultiplier() > 0 ? p.getMemoryBandwidthMultiplier() : 1.0;
+                cpuCompute += p.getComputePerTick() * bw * part.count();
+            } else if (spec instanceof RamSpec r) {
+                ramMb += ServerResources.ramMb(stack) * (double) part.count();
+                ramMultiplier = Math.max(ramMultiplier, r.getComputeMultiplier());
+            } else if (spec instanceof StorageSpec s) {
+                diskGb += s.getCapacityGb() * (double) part.count();
+            }
+        }
+        return new Hardware(cpuCompute * ramMultiplier, ramMb, diskGb, parts, build.line().markup);
+    }
+
+    /** The chassis every pre-built server comes in. */
+    public static Optional<ShopEntry> chassis() {
+        return chassisEntry();
+    }
+
     /** Today's price: the chassis and the parts at today's shop prices, with the line's markup. */
     public static long priceUsdCents(ShopEntry entry, Level level) {
         Build build = builds.get(entry);
