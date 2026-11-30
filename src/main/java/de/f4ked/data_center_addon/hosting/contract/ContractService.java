@@ -14,6 +14,8 @@ import de.f4ked.data_center_addon.Config;
 import de.f4ked.data_center_addon.Data_center_addon;
 import de.f4ked.data_center_addon.hosting.HostingSnapshot;
 import de.f4ked.data_center_addon.hosting.Money;
+import de.f4ked.data_center_addon.hosting.company.CompanyService;
+import de.f4ked.data_center_addon.hosting.company.Research;
 import de.f4ked.data_center_addon.hosting.startup.Milestone;
 import de.f4ked.data_center_addon.hosting.startup.Milestones;
 import net.minecraft.ChatFormatting;
@@ -100,12 +102,15 @@ public final class ContractService {
         return BASE_OFFERS + Math.max(0, customerTier) / CLASSES_PER_OFFER;
     }
 
+    /** Contracts the account can run at once: by customer class, plus the company's Contract Department research. */
     private static int maxActive(MinecraftServer server, UUID accountId) {
-        return maxActive(ClassRules.tier(server, accountId).ordinal());
+        return maxActive(ClassRules.tier(server, accountId).ordinal())
+                + CompanyService.research(server, accountId, Research.CONTRACT_SLOTS);
     }
 
     private static int maxOffers(MinecraftServer server, UUID accountId) {
-        return maxOffers(ClassRules.tier(server, accountId).ordinal());
+        return maxOffers(ClassRules.tier(server, accountId).ordinal())
+                + CompanyService.research(server, accountId, Research.OFFER_SLOTS);
     }
 
     /** Places per account a contract of this product asks for, relative to shared web hosting. */
@@ -129,12 +134,25 @@ public final class ContractService {
     }
 
     /** Places the account's running contracts ask for, by product. */
-    static Map<HostingProduct, Integer> required(ContractBook.Account account) {
+    static Map<HostingProduct, Integer> contractsRequired(ContractBook.Account account) {
         Map<HostingProduct, Integer> required = new EnumMap<>(HostingProduct.class);
         for (ContractBook.Contract c : account.active) {
             required.merge(c.product, c.accounts, Integer::sum);
         }
         return required;
+    }
+
+    /** Places the account's running contracts and its running project stage keep free, by product. */
+    static Map<HostingProduct, Integer> required(MinecraftServer server, UUID accountId, ContractBook.Account account) {
+        Map<HostingProduct, Integer> required = contractsRequired(account);
+        CompanyService.reserved(server, accountId).forEach((p, n) -> required.merge(p, n, Integer::sum));
+        return required;
+    }
+
+    /** Places of a product the account's running contracts ask for (for the project stages). */
+    public static int contractPlaces(MinecraftServer server, UUID accountId, HostingProduct product) {
+        ContractBook.Account account = ContractBook.get(server).accounts().get(accountId);
+        return account == null ? 0 : contractsRequired(account).getOrDefault(product, 0);
     }
 
     // ------------------------------------------------------------------ tick
@@ -153,7 +171,7 @@ public final class ContractService {
             UUID accountId = entry.getKey();
             ContractBook.Account account = entry.getValue();
             if (!account.active.isEmpty()) {
-                Map<HostingProduct, Integer> required = required(account);
+                Map<HostingProduct, Integer> required = required(server, accountId, account);
                 Map<HostingProduct, Boolean> met = new EnumMap<>(HostingProduct.class);
                 for (Map.Entry<HostingProduct, Integer> need : required.entrySet()) {
                     met.put(need.getKey(), freePlaces(level, accountId, need.getKey()) >= need.getValue());
@@ -211,10 +229,14 @@ public final class ContractService {
             } else if (c.daysDone >= c.days) {
                 it.remove();
                 DataCenterApi.deposit(level, accountId, c.bonusCents);
-                Renown.add(level, accountId, c.reputation, Renown.Source.ORDERS);
+                // the company's Public Relations research adds to the renown of a finished contract
+                int renown = (int) Math.round(c.reputation * (1 + Research.PUBLIC_RELATIONS.effect(
+                        CompanyService.research(server, accountId, Research.PUBLIC_RELATIONS)) / 100));
+                Renown.add(level, accountId, renown, Renown.Source.ORDERS);
                 OwnerMessages.toOwner(server, accountId, Component.translatable("data_center_addon.contract.msg.completed",
-                        clientName(c), Money.usd(c.bonusCents), c.reputation).withStyle(ChatFormatting.GREEN));
+                        clientName(c), Money.usd(c.bonusCents), renown).withStyle(ChatFormatting.GREEN));
                 Milestones.award(level, accountId, Milestone.FIRST_CONTRACT);
+                CompanyService.contractCompleted(level, accountId, c.rarity, c.mini);
             }
         }
         account.offers.removeIf(offer -> offer.expiresDay < day);
@@ -262,7 +284,8 @@ public final class ContractService {
     @org.jetbrains.annotations.Nullable
     private static ContractBook.Contract newOffer(ServerLevel level, UUID accountId, ContractBook.Account account,
                                                   LocalDate today, RandomSource random) {
-        CustomerTier unlocked = ClassRules.tier(level.getServer(), accountId);
+        MinecraftServer server = level.getServer();
+        CustomerTier unlocked = ClassRules.tier(server, accountId);
         // two rolls, the better one: most offers come from the best class unlocked
         int t = Math.max(random.nextInt(unlocked.ordinal() + 1), random.nextInt(unlocked.ordinal() + 1));
         CustomerTier tier = CustomerTier.of(t);
@@ -271,7 +294,7 @@ public final class ContractService {
 
         // only products with free places, the more free places the more often
         List<HostingProduct> products = new ArrayList<>();
-        Map<HostingProduct, Integer> required = required(account);
+        Map<HostingProduct, Integer> required = required(server, accountId, account);
         Map<HostingProduct, Integer> spare = new EnumMap<>(HostingProduct.class);
         for (HostingProduct p : HostingProduct.values()) {
             if (p.mode().existsOn(today) && p.offer().existsOn(today)) {
@@ -292,7 +315,11 @@ public final class ContractService {
         boolean mini = unlocked.base == CustomerClass.HOBBYISTS && random.nextFloat() < MINI_CHANCE;
         boolean urgent = !mini && random.nextFloat() < URGENT_CHANCE;
         // mini orders are always common; every other offer rolls its rarity
-        ContractRarity rarity = mini ? ContractRarity.COMMON : ContractRarity.roll(unlocked, random);
+        ContractRarity rarity = mini ? ContractRarity.COMMON
+                : ContractRarity.roll(unlocked, CompanyService.scoutingClasses(server, accountId), random);
+        // the company's research: Negotiation pays more, Risk Management lowers the penalty
+        double negotiation = 1 + Research.NEGOTIATION.effect(CompanyService.research(server, accountId, Research.NEGOTIATION)) / 100;
+        double risk = 1 - Research.RISK.effect(CompanyService.research(server, accountId, Research.RISK)) / 100;
 
         double size = SIZE_MIN[cls] + random.nextDouble() * (SIZE_MAX[cls] - SIZE_MIN[cls]);
         int accounts = nice(Math.max(1, (int) Math.round(size * rarity.size * sizeScale(product))));
@@ -305,11 +332,11 @@ public final class ContractService {
         }
         accounts = Math.max(1, Math.min(accounts, free));
         double monthlyUsd = accounts * HostingModeRates.unitUsd(product, today) * PAY_SHARE
-                * tier.income * rarity.pay * Config.contractPayMultiplier() * (urgent ? URGENT_PAY : 1);
+                * tier.income * rarity.pay * Config.contractPayMultiplier() * (urgent ? URGENT_PAY : 1) * negotiation;
         long perDay = Math.max(25, Math.round(monthlyUsd / 30.0 * 100));
         long bonus = perDay * days / 2;
         // the pay already grows with the rarity; the penalty grows by the rarity's own (smaller) factor
-        long penalty = mini ? 0 : Math.round(perDay * (urgent ? 3 : 5) * rarity.penalty / rarity.pay);
+        long penalty = mini ? 0 : Math.round(perDay * (urgent ? 3 : 5) * rarity.penalty / rarity.pay * risk);
         int reputation = (int) Math.round((mini ? 1 : (3 + t * 2 + (urgent ? 2 : 0)) * rarity.reputation) * Config.orderRenown());
 
         int client = pickClient(cls, product, random);
@@ -321,7 +348,7 @@ public final class ContractService {
         return contract;
     }
 
-    static int pickClient(int cls, HostingProduct product, RandomSource random) {
+    public static int pickClient(int cls, @org.jetbrains.annotations.Nullable HostingProduct product, RandomSource random) {
         if (product == HostingProduct.SHARED_GAME && cls == 0) {
             return GAMING_CLAN;
         }
@@ -359,7 +386,7 @@ public final class ContractService {
                 if (offer == null) {
                     return;
                 }
-                double free = freePlaces(level, accountId, offer.product) - required(account).getOrDefault(offer.product, 0);
+                double free = freePlaces(level, accountId, offer.product) - required(server, accountId, account).getOrDefault(offer.product, 0);
                 if (free < offer.accounts) {
                     OwnerMessages.toOwner(server, accountId, Component.translatable("data_center_addon.contract.msg.no_places",
                             offer.accounts, Component.translatable(offer.product.translationKey()), (int) Math.max(0, Math.floor(free)))
@@ -409,7 +436,7 @@ public final class ContractService {
         }
         ContractBook.Account account = account(level, accountId);
         long today = DataCenterApi.currentDate(level).toEpochDay();
-        Map<HostingProduct, Integer> required = required(account);
+        Map<HostingProduct, Integer> required = required(level.getServer(), accountId, account);
         Map<HostingProduct, Double> free = new EnumMap<>(HostingProduct.class);
         List<HostingSnapshot.Contract> list = new ArrayList<>();
         for (ContractBook.Contract c : account.active) {

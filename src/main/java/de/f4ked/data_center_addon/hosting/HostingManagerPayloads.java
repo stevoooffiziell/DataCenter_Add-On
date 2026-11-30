@@ -3,6 +3,7 @@ package de.f4ked.data_center_addon.hosting;
 import com.example.datacenter.api.DataCenterApi;
 import de.f4ked.data_center_addon.Data_center_addon;
 import de.f4ked.data_center_addon.client.hosting.HostingManagerClient;
+import de.f4ked.data_center_addon.hosting.company.CompanyService;
 import de.f4ked.data_center_addon.hosting.contract.ContractService;
 import de.f4ked.data_center_addon.hosting.market.MarketService;
 import de.f4ked.data_center_addon.hosting.reputation.Campaigns;
@@ -135,6 +136,24 @@ public final class HostingManagerPayloads {
         }
     }
 
+    /** Research, accept or abandon a large project, from the manager's Company tab. */
+    public record CompanyChange(BlockPos manager, CompanyService.Action action, int arg) implements CustomPacketPayload {
+        public static final Type<CompanyChange> TYPE =
+                new Type<>(ResourceLocation.fromNamespaceAndPath(Data_center_addon.MODID, "hosting_company"));
+        public static final StreamCodec<FriendlyByteBuf, CompanyChange> STREAM_CODEC = StreamCodec.of(
+                (buf, c) -> {
+                    buf.writeBlockPos(c.manager);
+                    buf.writeEnum(c.action);
+                    buf.writeVarInt(c.arg);
+                },
+                buf -> new CompanyChange(buf.readBlockPos(), buf.readEnum(CompanyService.Action.class), buf.readVarInt()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     @SubscribeEvent
     static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
         // the add-on's version: the snapshot changes with most releases, so server and client must match
@@ -168,6 +187,13 @@ public final class HostingManagerPayloads {
             if (context.player() instanceof ServerPlayer player && player.level() instanceof ServerLevel level
                     && player.containerMenu instanceof HostingManagerMenu menu && menu.managerPos().equals(payload.manager())) {
                 Campaigns.book(level, DataCenterApi.accountOf(level, player.getUUID()), payload.campaign());
+                sendSnapshot(player, level, payload.manager());
+            }
+        });
+        registrar.playToServer(CompanyChange.TYPE, CompanyChange.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player && player.level() instanceof ServerLevel level
+                    && player.containerMenu instanceof HostingManagerMenu menu && menu.managerPos().equals(payload.manager())) {
+                CompanyService.apply(level, DataCenterApi.accountOf(level, player.getUUID()), payload.action(), payload.arg());
                 sendSnapshot(player, level, payload.manager());
             }
         });

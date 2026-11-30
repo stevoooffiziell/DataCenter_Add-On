@@ -13,9 +13,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Arrays;
 
 /**
- * Adds the add-on's shop categories to Data Center's: {@code FLUX}, the partner tab of Flux Networks
+ * Adds the add-on's shop categories to Data Center's: {@code FLUX}, the partner tab of Flux Networks, and
+ * the tabs of the pre-built tiers uncommon to legendary
  * ({@link de.f4ked.data_center_addon.shop.AddonCategories}). Data Center never switches over the categories,
- * so a constant at the end is safe.
+ * so constants at the end are safe. The pre-built servers themselves stay in {@code PREBUILT} (prices,
+ * buying and licences key on it); only the shop screen sorts them into the tier tabs.
  */
 @Mixin(value = ShopCategory.class, remap = false)
 public abstract class ShopCategoryMixin {
@@ -31,8 +33,14 @@ public abstract class ShopCategoryMixin {
 
     @Inject(method = "<clinit>", at = @At("TAIL"))
     private static void data_center_addon$addCategories(CallbackInfo ci) {
-        ShopCategory[] values = Arrays.copyOf($VALUES, $VALUES.length + 1);
-        values[values.length - 1] = data_center_addon$create("FLUX", values.length - 1, "shop.vendor.flux", true);
+        String[] tiers = de.f4ked.data_center_addon.shop.AddonCategories.PREBUILT_TIERS;
+        ShopCategory[] values = Arrays.copyOf($VALUES, $VALUES.length + 1 + tiers.length);
+        int i = $VALUES.length;
+        values[i] = data_center_addon$create("FLUX", i, "shop.vendor.flux", true);
+        for (String tier : tiers) {
+            i++;
+            values[i] = data_center_addon$create(tier, i, "shop.category." + tier.toLowerCase(java.util.Locale.ROOT), false);
+        }
         $VALUES = values;
     }
 }

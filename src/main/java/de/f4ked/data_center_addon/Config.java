@@ -86,6 +86,11 @@ public final class Config {
     private static final ModConfigSpec.BooleanValue AC_UNITS;
     private static final ModConfigSpec.BooleanValue ROOM_FAN;
     private static final ModConfigSpec.IntValue WIND_SPEED_UPGRADES;
+    private static final ModConfigSpec.BooleanValue COMPANY;
+    private static final ModConfigSpec.DoubleValue COMPANY_XP;
+    private static final ModConfigSpec.DoubleValue RESEARCH_COST;
+    private static final ModConfigSpec.BooleanValue PROJECTS;
+    private static final ModConfigSpec.DoubleValue PROJECT_PAY;
 
     /** How the start bonus ends. */
     public enum StartBonusMode { TIME, REVENUE }
@@ -198,6 +203,25 @@ public final class Config {
                 .comment("Multiplayer: accounts that sell the same product share its pool and compete through reputation,",
                         "customer classes, awareness and price. false: every account has the whole pool to itself.")
                 .define("sharedPool", false);
+        builder.pop();
+
+        builder.comment("The company: levels, monthly goals, research and large customer projects.").push("company");
+        COMPANY = builder
+                .comment("Company levels with experience, monthly goals and research in the Hosting Manager's Company tab.")
+                .define("companyProgression", true);
+        COMPANY_XP = builder
+                .comment("Multiplier on the experience the company earns (contracts, goals, projects, days with income).")
+                .defineInRange("experienceMultiplier", 1.0, 0.1, 10.0);
+        RESEARCH_COST = builder
+                .comment("Multiplier on the money research costs (the research points stay the same).")
+                .defineInRange("researchCost", 1.0, 0.0, 10.0);
+        PROJECTS = builder
+                .comment("Large customer projects: several stages with deadlines and a big reward at the end.",
+                        "They need company level 3.")
+                .define("projects", true);
+        PROJECT_PAY = builder
+                .comment("Multiplier on what large customer projects pay.")
+                .defineInRange("projectPayMultiplier", 1.0, 0.1, 10.0);
         builder.pop();
 
         builder.comment("Hosting reputation: how it is earned and lost.").push("reputation");
@@ -362,6 +386,26 @@ public final class Config {
 
     public static boolean installQuests() {
         return !SPEC.isLoaded() || INSTALL_QUESTS.get();
+    }
+
+    public static boolean companyProgression() {
+        return !SPEC.isLoaded() || COMPANY.get();
+    }
+
+    public static double companyXp() {
+        return SPEC.isLoaded() ? COMPANY_XP.get() : 1.0;
+    }
+
+    public static double researchCost() {
+        return SPEC.isLoaded() ? RESEARCH_COST.get() : 1.0;
+    }
+
+    public static boolean projects() {
+        return companyProgression() && (!SPEC.isLoaded() || PROJECTS.get());
+    }
+
+    public static double projectPayMultiplier() {
+        return SPEC.isLoaded() ? PROJECT_PAY.get() : 1.0;
     }
 
     public static boolean contractsEnabled() {

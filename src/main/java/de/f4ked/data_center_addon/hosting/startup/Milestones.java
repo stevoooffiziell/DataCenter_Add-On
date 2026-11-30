@@ -66,6 +66,7 @@ public final class Milestones {
         if (m.renown > 0 && Config.reputationModel()) {
             Renown.add(level, id, m.renown, Renown.Source.MILESTONES);
         }
+        de.f4ked.data_center_addon.hosting.company.CompanyService.milestone(level, id, m.renown);
         long cents = rewardCents(m);
         if (cents > 0) {
             DataCenterApi.deposit(level, id, cents);

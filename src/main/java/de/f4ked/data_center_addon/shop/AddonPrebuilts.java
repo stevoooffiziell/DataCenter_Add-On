@@ -17,6 +17,8 @@ import com.example.datacenter.shop.ShopCatalog;
 import com.example.datacenter.shop.ShopCategory;
 import com.example.datacenter.shop.ShopEntry;
 import com.example.datacenter.shop.ShopPricing;
+import de.f4ked.data_center_addon.hosting.contract.ContractRarity;
+import de.f4ked.data_center_addon.hosting.contract.ContractService;
 import com.mojang.logging.LogUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.NonNullList;
@@ -45,8 +47,11 @@ import java.util.function.Predicate;
  * {@code EarlyServersMixin} no longer register).
  * <p>
  * Every quarter from 1998 on brings one model of each {@link PrebuiltLine}, composed from the parts on
- * the shelf at that date (released in the last {@link #SHELF_YEARS} years): the shop's pre-built tab
- * changes with the game date. A model only sells until the next quarter's model of its line; when the
+ * the shelf at that date (released in the last {@link #SHELF_YEARS} years): the shop's pre-built tabs
+ * change with the game date. Every hosting kind comes in five tiers (common to legendary), each shown in
+ * its own tab ({@link #displayCategory}): common is the best value, the higher tiers the strongest build
+ * within a growing budget. A tier whose best build is the same as the tier below it has no model that
+ * quarter. A model only sells until the next quarter's model of its line; when the
  * best build of a line stays the same, the model simply sells on.
  * <p>
  * The builds are made for hosting: the hosting lines pick CPU and board for the most customers per dollar
@@ -88,8 +93,11 @@ public final class AddonPrebuilts {
         }
     }
 
-    /** A complete build and how well it does what its line is for. */
-    private record Candidate(List<Part> parts, long cost, double score) {
+    /**
+     * A complete build: how well it does what its line is for per dollar ({@code score}) and in total
+     * ({@code power}: customers, virtual servers, game slots, compute or gigabytes).
+     */
+    private record Candidate(List<Part> parts, long cost, double score, double power, int sockets, Item board) {
     }
 
     private AddonPrebuilts() {
@@ -131,6 +139,15 @@ public final class AddonPrebuilts {
 
     public static boolean bulkButton(int id) {
         return id - BUTTON_BASE >= BUTTON_BULK;
+    }
+
+    /**
+     * The shop tab an entry shows in: the add-on's pre-built servers in the tab of their tier, everything
+     * else in its own category. Only the shop screen asks this; everywhere else they stay {@code PREBUILT}.
+     */
+    public static ShopCategory displayCategory(ShopEntry entry) {
+        Build build = builds.get(entry);
+        return build == null ? entry.category() : AddonCategories.prebuilt(build.line().tier);
     }
 
     /** Some model of the line, on sale or not (for the shop's refusal); null if the line has none. */
@@ -233,8 +250,9 @@ public final class AddonPrebuilts {
                     : from.plusMonths(WINDOW_MONTHS);
             Shelf shelf = new Shelf(catalog, from, chassisCents);
             windows++;
+            Map<PrebuiltLine, Candidate> chosen = choose(shelf);
             for (PrebuiltLine line : PrebuiltLine.values()) {
-                Candidate best = line == PrebuiltLine.STORAGE ? storage(shelf) : hosting(line, shelf);
+                Candidate best = chosen.get(line);
                 if (best == null) {
                     continue;
                 }
@@ -373,7 +391,7 @@ public final class AddonPrebuilts {
     }
 
     private static double capacity(PrebuiltLine line, LocalDate date, double compute, double ramMb, double diskGb) {
-        return switch (line) {
+        return switch (line.kind) {
             case VPS -> HostingModeRates.vpsCapacity(date, compute, ramMb, diskGb);
             case GAME -> HostingModeRates.gameCapacity(date, compute, ramMb, diskGb);
             default -> HostingModeRates.sharedCapacity(date, compute, ramMb, diskGb);
@@ -454,7 +472,8 @@ public final class AddonPrebuilts {
         parts.add(new Part(cpuItem.entry(), sockets));
         long cost = w.chassis + boardItem.price() + cpuItem.price() * sockets;
 
-        if (line == PrebuiltLine.DEDICATED) {
+        boolean dedicated = line.kind == PrebuiltLine.Kind.DEDICATED;
+        if (dedicated) {
             int slots = Math.min(4, board.getNativeGpuSlots());
             if (slots > 0) {
                 double worth = compute + 2 * dcCompute;
@@ -497,7 +516,7 @@ public final class AddonPrebuilts {
         }
         Item ram;
         int sticks;
-        if (line == PrebuiltLine.DEDICATED) {
+        if (dedicated) {
             sticks = Math.min(2, ramSlots);
             Item bestRam = null;
             double bestValue = -1;
@@ -527,7 +546,7 @@ public final class AddonPrebuilts {
         int bays = Math.min(12, board.getStorageSlots());
         Item disk;
         int drives;
-        if (line == PrebuiltLine.DEDICATED) {
+        if (dedicated) {
             disk = w.disks.isEmpty() ? null : w.disks.get(0);
             drives = 1;
         } else {
@@ -558,21 +577,24 @@ public final class AddonPrebuilts {
         cost += cost(psu);
 
         double score;
-        if (line == PrebuiltLine.DEDICATED) {
-            score = (compute + 2 * dcCompute) / cost;
+        double power;
+        if (dedicated) {
+            power = compute + 2 * dcCompute;
+            score = power / cost;
         } else {
             double units = capacity(line, w.date, compute, ramMb, diskGb);
             if (units <= 0) {
                 return null;
             }
-            score = switch (line) {
+            power = units;
+            score = switch (line.kind) {
                 case ECO -> units / Math.max(1, draw);
                 // dense: many customers in one server (rack space is short), still paid for per dollar
                 case WEB -> units * units / cost;
                 default -> units / cost;
             };
         }
-        return new Candidate(parts, cost, score);
+        return new Candidate(parts, cost, score, power, sockets, boardItem);
     }
 
     /**
@@ -659,12 +681,163 @@ public final class AddonPrebuilts {
             }
             parts.addAll(psu);
             cost += cost(psu);
-            double score = (double) ((StorageSpec) disk.spec()).getCapacityGb() * bays / cost;
+            double gb = (double) ((StorageSpec) disk.spec()).getCapacityGb() * bays;
+            double score = gb / cost;
             if (best == null || score > best.score()) {
-                best = new Candidate(parts, cost, score);
+                best = new Candidate(parts, cost, score, gb, 1, board);
             }
         }
         return best;
+    }
+
+    // ------------------------------------------------------------------ tiers
+
+    /** The build of every line in one quarter; a tier that would repeat the tier below it is left out. */
+    private static Map<PrebuiltLine, Candidate> choose(Shelf w) {
+        Map<PrebuiltLine, Candidate> chosen = new EnumMap<>(PrebuiltLine.class);
+        for (PrebuiltLine.Kind kind : PrebuiltLine.Kind.values()) {
+            PrebuiltLine common = PrebuiltLine.of(kind, 0);
+            List<Candidate> all = switch (kind) {
+                case STARTER, ECO -> List.of();
+                case STORAGE -> storageCandidates(w);
+                default -> candidates(common, w);
+            };
+            Candidate commonBuild = switch (kind) {
+                case STARTER, ECO -> hosting(common, w);
+                case STORAGE -> storage(w);
+                default -> best(all, c -> c.sockets() <= Math.min(2, common.sockets), Candidate::score);
+            };
+            if (commonBuild != null) {
+                chosen.put(common, commonBuild);
+            }
+            // the tiers: bands of the strongest build of the quarter; the best value within each band,
+            // legendary the strongest build there is
+            double max = 0;
+            for (Candidate c : all) {
+                max = Math.max(max, c.power());
+            }
+            // from the top down: every lower tier must be weaker and cheaper than the one above it
+            Candidate above = null;
+            for (int tier = PrebuiltLine.TOP_TIER; tier >= 1 && max > 0; tier--) {
+                PrebuiltLine line = PrebuiltLine.of(kind, tier);
+                if (line == null) {
+                    continue;
+                }
+                double lo = PrebuiltLine.bandLow(tier) * max, hi = PrebuiltLine.bandHigh(tier) * max;
+                Candidate upper = above;
+                Predicate<Candidate> below = x -> upper == null || x.power() < upper.power() && x.cost() < upper.cost();
+                Candidate c = tier == PrebuiltLine.TOP_TIER
+                        ? best(all, x -> x.sockets() <= line.sockets, Candidate::power)
+                        : best(all, x -> x.sockets() <= line.sockets && x.power() > lo && x.power() <= hi && below.test(x),
+                        x -> x.power() / Math.max(1, x.cost()));
+                if (c == null) {
+                    continue; // no fitting build in this band this quarter
+                }
+                above = c;
+                chosen.put(line, tier >= 3 ? moreFans(c, w) : c);
+            }
+        }
+        return chosen;
+    }
+
+    /** The candidate with the highest {@code value} that passes {@code filter}; the cheaper one on a tie. */
+    @Nullable
+    private static Candidate best(List<Candidate> all, Predicate<Candidate> filter,
+                                  java.util.function.ToDoubleFunction<Candidate> value) {
+        Candidate best = null;
+        double bestValue = -1;
+        for (Candidate c : all) {
+            if (!filter.test(c)) {
+                continue;
+            }
+            double v = value.applyAsDouble(c);
+            if (best == null || v > bestValue || v == bestValue && c.cost() < best.cost()) {
+                best = c;
+                bestValue = v;
+            }
+        }
+        return best;
+    }
+
+    /** Every hosting build of the quarter for a kind: each CPU on each board with one to four sockets. */
+    private static List<Candidate> candidates(PrebuiltLine line, Shelf w) {
+        List<Candidate> out = new ArrayList<>();
+        for (Item cpu : w.cpus) {
+            for (Item board : w.boards) {
+                if (!fits(cpu, board)) {
+                    continue;
+                }
+                int most = Math.min(4, Math.min(ServerLayout.MAX_CPU, board.board().getCpuSlots()));
+                for (int sockets = 1; sockets <= most; sockets++) {
+                    Candidate c = fill(line, w, cpu, board, sockets);
+                    if (c != null) {
+                        out.add(c);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Every storage build of the quarter: each board with all its bays filled with one kind of drive. */
+    private static List<Candidate> storageCandidates(Shelf w) {
+        List<Candidate> out = new ArrayList<>();
+        for (Item board : w.boards) {
+            MainboardSpec b = board.board();
+            Item cpu = w.cpus.stream().filter(c -> fits(c, board)).findFirst().orElse(null);
+            Item ram = w.rams.stream().filter(r -> b.supportsRam(((RamSpec) r.spec()).getGeneration())).findFirst().orElse(null);
+            if (cpu == null || ram == null) {
+                continue;
+            }
+            List<Part> psu = supplies(w, b, cpu.proc().getPowerDrawPerTick());
+            if (psu == null) {
+                continue;
+            }
+            int bays = Math.min(12, b.getStorageSlots());
+            int sticks = Math.min(2, b.getRamSlots());
+            int fans = Math.min(2, b.getFanSlots());
+            for (Item disk : w.disks) {
+                List<Part> parts = new ArrayList<>();
+                parts.add(new Part(board.entry(), 1));
+                parts.add(new Part(cpu.entry(), 1));
+                parts.add(new Part(ram.entry(), sticks));
+                parts.add(new Part(disk.entry(), bays));
+                long cost = w.chassis + board.price() + cpu.price() + ram.price() * sticks + disk.price() * bays;
+                if (fans > 0 && !w.fans.isEmpty()) {
+                    parts.add(new Part(w.fans.get(0).entry(), fans));
+                    cost += w.fans.get(0).price() * fans;
+                }
+                parts.addAll(psu);
+                cost += cost(psu);
+                double gb = (double) ((StorageSpec) disk.spec()).getCapacityGb() * bays;
+                out.add(new Candidate(parts, cost, gb / cost, gb, 1, board));
+            }
+        }
+        return out;
+    }
+
+    /** Epic and legendary builds get the best fans on the shelf in every fan slot of the board. */
+    private static Candidate moreFans(Candidate c, Shelf w) {
+        if (w.fans.isEmpty()) {
+            return c;
+        }
+        int slots = Math.min(ServerLayout.MAX_FAN, c.board().board().getFanSlots());
+        if (slots <= 0) {
+            return c;
+        }
+        Item fan = w.fans.get(w.fans.size() - 1);
+        List<Part> parts = new ArrayList<>();
+        long cost = c.cost();
+        for (Part p : c.parts()) {
+            if (p.entry().createStack().isEmpty() || !(PartPacks.spec(p.entry().createStack()) instanceof FanSpec)) {
+                parts.add(p);
+            } else {
+                cost -= Math.max(1L, p.entry().priceUsdCents()) * p.count();
+            }
+        }
+        parts.add(new Part(fan.entry(), slots));
+        cost += fan.price() * slots;
+        return new Candidate(parts, cost, c.score(), c.power(), c.sockets(), c.board());
     }
 
     /**
@@ -745,13 +918,27 @@ public final class AddonPrebuilts {
         }
         ItemStack server = new ItemStack(ModItems.SERVER.get());
         server.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(slots));
-        Component main = build.line() == PrebuiltLine.STORAGE && diskName != null
+        Component main = build.line().kind == PrebuiltLine.Kind.STORAGE && diskName != null
                 ? Component.literal(drive + "x ").append(diskName)
                 : cpu > 1 && cpuName != null ? Component.literal(cpu + "x ").append(cpuName)
                 : cpuName != null ? cpuName : Component.empty();
-        server.set(DataComponents.ITEM_NAME, Component.translatableWithFallback(build.line().nameKey(), build.line().fallback(), main));
-        server.set(DataComponents.LORE, new ItemLore(List.of(Component.translatable(build.line().loreKey())
-                .withStyle(s -> s.withColor(build.line().earlyGame() ? ChatFormatting.GREEN : ChatFormatting.GRAY).withItalic(false)))));
+        PrebuiltLine line = build.line();
+        ContractRarity rarity = ContractRarity.of(line.tier);
+        int color = ContractService.color(rarity);
+        Component name = Component.translatableWithFallback(line.nameKey(), line.fallback(), main);
+        server.set(DataComponents.ITEM_NAME, line.tier > 0 ? name.copy().withColor(color) : name);
+        List<Component> lore = new ArrayList<>();
+        if (!line.earlyGame()) {
+            lore.add(Component.translatable("data_center_addon.prebuilt.tier", Component.translatable(rarity.translationKey()))
+                    .withStyle(s -> s.withColor(color).withItalic(false)));
+        }
+        lore.add(Component.translatable(line.loreKey())
+                .withStyle(s -> s.withColor(line.earlyGame() ? ChatFormatting.GREEN : ChatFormatting.GRAY).withItalic(false)));
+        if (line.tier > 0) {
+            lore.add(Component.translatable("data_center_addon.prebuilt.tier." + line.tier + ".lore")
+                    .withStyle(s -> s.withColor(ChatFormatting.DARK_GRAY).withItalic(false)));
+        }
+        server.set(DataComponents.LORE, new ItemLore(List.copyOf(lore)));
         return server;
     }
 }

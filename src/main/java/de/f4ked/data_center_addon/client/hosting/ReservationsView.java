@@ -4,6 +4,7 @@ import com.example.datacenter.client.screen.GuiText;
 import com.example.datacenter.client.screen.TechPanel;
 import de.f4ked.data_center_addon.hosting.HostingManagerPayloads;
 import de.f4ked.data_center_addon.hosting.HostingSnapshot;
+import de.f4ked.data_center_addon.hosting.company.Research;
 import de.f4ked.data_center_addon.hosting.contract.ContractRarity;
 import de.f4ked.data_center_addon.hosting.contract.ContractService;
 import de.f4ked.data_center_addon.hosting.reputation.CustomerTier;
@@ -47,11 +48,12 @@ final class ReservationsView implements ManagerTab {
         }
         int[] col = Panel.columns(x, w - BUTTON_W - 6, 0, 0.27, 0.53, 0.75, 0.88);
         int ty = y;
-        int maxActive = ContractService.maxActive(s.customerClass());
+        int extraSlots = s.company().research(Research.CONTRACT_SLOTS);
+        int maxActive = ContractService.maxActive(s.customerClass()) + extraSlots;
 
         // running contracts
         if (panel.hover(x, ty, w, ROW_H)) {
-            panel.tooltip(headerTooltip(s.customerClass()));
+            panel.tooltip(headerTooltip(s.customerClass(), extraSlots, Research.SCOUTING.effect(s.company().research(Research.SCOUTING))));
         }
         ty = sectionHeader(g, Component.translatable("data_center_addon.contract.active", active.size(), maxActive)
                 .getString(), x, ty, w);
@@ -159,11 +161,14 @@ final class ReservationsView implements ManagerTab {
     /**
      * How many contracts can run, when the next place comes, and the chances of each rarity.
      */
-    static List<Component> headerTooltip(int customerClass) {
+    static List<Component> headerTooltip(int customerClass, int extraSlots, double scoutingClasses) {
         CustomerTier tier = CustomerTier.of(customerClass);
         List<Component> lines = new ArrayList<>();
         int max = ContractService.maxActive(tier.ordinal());
-        lines.add(Component.translatable("data_center_addon.contract.tip.slots", max).withStyle(ChatFormatting.AQUA));
+        lines.add(Component.translatable("data_center_addon.contract.tip.slots", max + extraSlots).withStyle(ChatFormatting.AQUA));
+        if (extraSlots > 0) {
+            lines.add(Component.translatable("data_center_addon.contract.tip.slots_research", extraSlots).withStyle(ChatFormatting.GRAY));
+        }
         CustomerTier next = null;
         for (CustomerTier t = tier.next(); t != null; t = t.next()) {
             if (ContractService.maxActive(t.ordinal()) > max) {
@@ -176,7 +181,7 @@ final class ReservationsView implements ManagerTab {
                 : Component.translatable("data_center_addon.contract.tip.slots_next", Component.translatable(next.translationKey()))
                 .withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("data_center_addon.contract.tip.chances").withStyle(ChatFormatting.GRAY));
-        double[] chances = ContractRarity.chances(tier);
+        double[] chances = ContractRarity.chances(tier, scoutingClasses);
         for (ContractRarity r : ContractRarity.values()) {
             lines.add(Component.literal("  ").append(Component.translatable(r.translationKey()))
                     .append(String.format(java.util.Locale.ROOT, ": %.0f %%  ·  ", chances[r.ordinal()]))

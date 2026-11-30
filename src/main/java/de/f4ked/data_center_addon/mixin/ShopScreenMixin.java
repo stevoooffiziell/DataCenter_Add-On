@@ -50,6 +50,27 @@ public abstract class ShopScreenMixin {
         return width + ShopWidth.extra();
     }
 
+    /** Data Center's pre-built tab holds the common tier now, so its label says so. */
+    @Redirect(method = {"tabPad", "renderContent", "contentClicked"}, at = @At(value = "INVOKE",
+            target = "Lcom/example/datacenter/shop/ShopCategory;getTabKey()Ljava/lang/String;"), require = 0)
+    private String data_center_addon$tabKey(com.example.datacenter.shop.ShopCategory category) {
+        return category == com.example.datacenter.shop.ShopCategory.PREBUILT
+                ? "data_center_addon.shop.tab.prebuilt_common" : category.getTabKey();
+    }
+
+    /** The add-on's pre-built servers show in the tab of their tier ({@link AddonPrebuilts#displayCategory}). */
+    @Redirect(method = "stockOf", at = @At(value = "INVOKE",
+            target = "Lcom/example/datacenter/shop/ShopEntry;category()Lcom/example/datacenter/shop/ShopCategory;"), require = 0)
+    private static com.example.datacenter.shop.ShopCategory data_center_addon$tierTabStock(ShopEntry entry) {
+        return AddonPrebuilts.displayCategory(entry);
+    }
+
+    @Redirect(method = {"computeVisibleEntries", "emptyKey"}, at = @At(value = "INVOKE",
+            target = "Lcom/example/datacenter/shop/ShopEntry;category()Lcom/example/datacenter/shop/ShopCategory;"), require = 0)
+    private com.example.datacenter.shop.ShopCategory data_center_addon$tierTab(ShopEntry entry) {
+        return AddonPrebuilts.displayCategory(entry);
+    }
+
     /** The add-on's pre-built servers are bought by their line, not by their index ({@code ShopMenuMixin}). */
     @Redirect(method = "contentClicked", at = @At(value = "INVOKE",
             target = "Lcom/example/datacenter/shop/ShopCatalog;buyButtonId(IZ)I"), require = 0)

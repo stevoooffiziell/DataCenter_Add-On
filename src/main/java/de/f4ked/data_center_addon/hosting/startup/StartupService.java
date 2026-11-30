@@ -104,6 +104,7 @@ public final class StartupService {
 
         for (Map.Entry<UUID, Double> entry : INCOME.entrySet()) {
             income(level, entry.getKey(), book.account(entry.getKey()), entry.getValue(), today);
+            de.f4ked.data_center_addon.hosting.company.CompanyService.income(entry.getKey(), entry.getValue());
         }
         INCOME.clear();
 

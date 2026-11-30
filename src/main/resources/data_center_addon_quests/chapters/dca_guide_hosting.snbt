@@ -233,6 +233,36 @@
 		{
 			dependencies: ["566E73DAA26CC95E"]
 			icon: {
+				id: "minecraft:enchanted_book"
+			}
+			id: "655E59151B1FB5DA"
+			rewards: [
+				{
+					id: "5A28EB2363A698F4"
+					item: {
+						components: {
+							"datacenter:payment_cents": 50000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					id: "5E3CCBBA3F0C1BEC"
+					type: "checkmark"
+				}
+			]
+			x: 12.25d
+			y: 1.25d
+		}
+		{
+			dependencies: ["655E59151B1FB5DA"]
+			icon: {
 				id: "data_center_addon:powered_server_panel"
 			}
 			id: "222027F73A08570E"
@@ -262,8 +292,8 @@
 					type: "item"
 				}
 			]
-			x: 12.25d
-			y: 1.25d
+			x: 14.0d
+			y: 0.0d
 		}
 	]
 }

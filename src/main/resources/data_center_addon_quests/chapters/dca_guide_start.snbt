@@ -103,6 +103,36 @@
 		{
 			dependencies: ["36598A2ED55214D7"]
 			icon: {
+				id: "datacenter:server"
+			}
+			id: "303627D9B94B0E91"
+			rewards: [
+				{
+					id: "4866B139C17FE7CD"
+					item: {
+						components: {
+							"datacenter:payment_cents": 1000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					id: "5E1FF0C5D6B16FE1"
+					type: "checkmark"
+				}
+			]
+			x: 5.25d
+			y: 1.25d
+		}
+		{
+			dependencies: ["303627D9B94B0E91"]
+			icon: {
 				id: "minecraft:clock"
 			}
 			id: "6C42271D8ED7634B"
@@ -127,8 +157,8 @@
 					type: "checkmark"
 				}
 			]
-			x: 5.25d
-			y: 1.25d
+			x: 7.0d
+			y: 0.0d
 		}
 		{
 			dependencies: ["6C42271D8ED7634B"]
@@ -157,8 +187,8 @@
 					type: "checkmark"
 				}
 			]
-			x: 7.0d
-			y: 0.0d
+			x: 8.75d
+			y: 1.25d
 		}
 	]
 }

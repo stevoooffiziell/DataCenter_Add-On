@@ -1,5 +1,6 @@
 package de.f4ked.data_center_addon.hosting;
 
+import de.f4ked.data_center_addon.hosting.company.CompanySnapshot;
 import de.f4ked.data_center_addon.hosting.contract.ContractService;
 import de.f4ked.data_center_addon.hosting.startup.Milestone;
 import de.f4ked.data_center_addon.hosting.startup.StartupService;
@@ -22,15 +23,16 @@ import java.util.List;
  * @param network      state of the compute network the manager is plugged into
  * @param market       the hosting market of the viewer's account (Market tab)
  * @param standing     the add-on's reputation of the viewer's account (Reputation tab)
+ * @param company      level, goals, research and project of the viewer's company (Company tab)
  * @param ticksPerDay  ticks in one in-game day (depends on Data Center's calendar pace)
  */
 public record HostingSnapshot(boolean connected, int reputation, int customerClass, int foreignRacks,
                               Network network, List<Rack> racks, List<Segment> segments, List<Contract> contracts,
-                              Startup startup, Market market, Standing standing,
+                              Startup startup, Market market, Standing standing, CompanySnapshot company,
                               double ticksPerDay) {
 
     public static final HostingSnapshot EMPTY = new HostingSnapshot(false, 0, 0, 0, Network.NONE, List.of(), List.of(), List.of(),
-            Startup.NONE, Market.NONE, Standing.NONE, 1000);
+            Startup.NONE, Market.NONE, Standing.NONE, CompanySnapshot.NONE, 1000);
 
     /** Ticks in one real hour (the unit of the Hosting Rack's own "Rate: $/h"). */
     public static final double TICKS_PER_HOUR = 20.0 * 3600.0;
@@ -553,12 +555,14 @@ public record HostingSnapshot(boolean connected, int reputation, int customerCla
                 Startup.STREAM_CODEC.encode(buf, s.startup);
                 Market.STREAM_CODEC.encode(buf, s.market);
                 Standing.STREAM_CODEC.encode(buf, s.standing);
+                CompanySnapshot.STREAM_CODEC.encode(buf, s.company);
                 buf.writeDouble(s.ticksPerDay);
             },
             buf -> new HostingSnapshot(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                     Network.STREAM_CODEC.decode(buf), readList(buf, Rack.STREAM_CODEC, 4096), readList(buf, Segment.STREAM_CODEC, 64),
                     readList(buf, Contract.STREAM_CODEC, 64), Startup.STREAM_CODEC.decode(buf),
-                    Market.STREAM_CODEC.decode(buf), Standing.STREAM_CODEC.decode(buf), buf.readDouble()));
+                    Market.STREAM_CODEC.decode(buf), Standing.STREAM_CODEC.decode(buf), CompanySnapshot.STREAM_CODEC.decode(buf),
+                    buf.readDouble()));
 
     private static <T> void writeList(FriendlyByteBuf buf, List<T> list, StreamCodec<FriendlyByteBuf, T> codec) {
         buf.writeVarInt(list.size());

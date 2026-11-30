@@ -19,7 +19,7 @@ import java.util.Map;
 
 /**
  * The Hosting Manager screen, in Data Center's tech-panel look: a frame with seven tabs (overview,
- * customers, racks, contracts, startup, market, reputation), drawn as plain labels with a line under the
+ * customers, racks, contracts, company, market, reputation), drawn as plain labels with a line under the
  * active one so they do not crowd the title. Each tab is its own class; {@link Panel} draws for them and
  * collects what can be clicked.
  * <p>
@@ -42,16 +42,16 @@ public class HostingManagerScreen extends TechPanelScreen<HostingManagerMenu> {
 
     /** The tabs in order; the name gives the label key {@code data_center_addon.hosting.tab.<name>}. */
     private enum Tab {
-        OVERVIEW, SEGMENTS, RACKS, CONTRACTS, STARTUP, MARKET, REPUTATION;
+        OVERVIEW, SEGMENTS, RACKS, CONTRACTS, COMPANY, MARKET, REPUTATION;
 
         /** Tabs that have something to show without racks on the network. */
         boolean worksWithoutRacks() {
-            return this == CONTRACTS || this == STARTUP || this == MARKET || this == REPUTATION;
+            return this == CONTRACTS || this == COMPANY || this == MARKET || this == REPUTATION;
         }
 
         /** Tabs that work when no cable is plugged into the manager. */
         boolean worksWithoutNetwork() {
-            return this == STARTUP || this == MARKET || this == REPUTATION;
+            return this == COMPANY || this == MARKET || this == REPUTATION;
         }
     }
 
@@ -67,7 +67,7 @@ public class HostingManagerScreen extends TechPanelScreen<HostingManagerMenu> {
         tabs.put(Tab.SEGMENTS, new CustomersTab(panel));
         tabs.put(Tab.RACKS, new RacksTab(panel, menu::managerPos));
         tabs.put(Tab.CONTRACTS, new ContractsTab(panel, menu::managerPos));
-        tabs.put(Tab.STARTUP, new StartupTab(panel, menu::managerPos));
+        tabs.put(Tab.COMPANY, new CompanyTab(panel, menu::managerPos));
         tabs.put(Tab.MARKET, new MarketTab(panel, menu::managerPos));
         tabs.put(Tab.REPUTATION, new ReputationTab(panel, menu::managerPos));
     }

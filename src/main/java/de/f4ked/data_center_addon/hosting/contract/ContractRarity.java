@@ -51,17 +51,30 @@ public enum ContractRarity {
 
     /** Chance of each rarity in percent for an account of this customer class. */
     public static double[] chances(CustomerTier unlocked) {
-        double progress = unlocked.ordinal() / (double) (CustomerTier.values().length - 1);
+        return chances(unlocked, 0);
+    }
+
+    /**
+     * Chance of each rarity in percent, as if the customer class were {@code bonusClasses} higher (the
+     * company's Scouting research); beyond the top class the trend goes on, up to half the ladder again.
+     */
+    public static double[] chances(CustomerTier unlocked, double bonusClasses) {
+        double progress = Math.min(1.5, (unlocked.ordinal() + Math.max(0, bonusClasses)) / (double) (CustomerTier.values().length - 1));
         double[] out = new double[VALUES.length];
         for (int i = 0; i < out.length; i++) {
-            out[i] = START_WEIGHTS[i] + (TOP_WEIGHTS[i] - START_WEIGHTS[i]) * progress;
+            out[i] = Math.max(0, START_WEIGHTS[i] + (TOP_WEIGHTS[i] - START_WEIGHTS[i]) * progress);
         }
         return out;
     }
 
     /** Rolls the rarity of a new offer. */
     public static ContractRarity roll(CustomerTier unlocked, RandomSource random) {
-        double[] chances = chances(unlocked);
+        return roll(unlocked, 0, random);
+    }
+
+    /** Rolls a rarity with the chances shifted by {@code bonusClasses} (see {@link #chances(CustomerTier, double)}). */
+    public static ContractRarity roll(CustomerTier unlocked, double bonusClasses, RandomSource random) {
+        double[] chances = chances(unlocked, bonusClasses);
         double total = 0;
         for (double c : chances) {
             total += c;
