@@ -69,6 +69,16 @@ public final class CompanyService {
     private static final double DAY_SHARE = 0.8;
     /** Experience for a day with rack income. */
     private static final int DAY_XP = 3;
+    /** How steeply the experience per level grows (150 * level^x). */
+    private static final double XP_EXPONENT = 1.3;
+    /** Rack income per day assumed while a company has none yet, in cents (for the revenue targets). */
+    private static final double MIN_DAILY_INCOME = 20_00;
+    /** Monthly revenue goal: this much more than the average income of the last days. */
+    private static final double REVENUE_GROWTH = 1.05;
+    /** Monthly customer goal: this much more than today (at least five customers more). */
+    private static final double CUSTOMER_GROWTH = 1.08;
+    /** A goal pays this many days of reference income. */
+    private static final double GOAL_REWARD_DAYS = 2.0;
 
     /** Rack income per account since the last sample, in cents; reported by {@code StartupService}. */
     private static final Map<UUID, Double> INCOME = new HashMap<>();
@@ -81,7 +91,7 @@ public final class CompanyService {
         REVENUE,
         /** Finish this many contracts. */
         CONTRACTS,
-        /** Finish a contract of at least this rarity ({@code param}). */
+        /** Accept a contract of at least this rarity ({@code param}). */
         RARE_CONTRACT,
         /** Have this many customers. */
         CUSTOMERS,
@@ -138,7 +148,7 @@ public final class CompanyService {
 
     /** Experience level {@code level} needs to reach the next one. */
     public static long xpForNext(int level) {
-        return level >= MAX_LEVEL ? 0 : Math.round(150 * Math.pow(level, 1.4));
+        return level >= MAX_LEVEL ? 0 : Math.round(150 * Math.pow(level, XP_EXPONENT));
     }
 
     /** Level of a research of the account (0 with company progression off). */
@@ -242,7 +252,7 @@ public final class CompanyService {
         int tier = ClassRules.tier(level.getServer(), id).ordinal();
         addXp(level, id, a, mini ? 3 : 8 * rarity.reputation * (1 + tier * 0.3));
         for (CompanyBook.Goal g : a.goals) {
-            if (g.kind == GoalKind.CONTRACTS || g.kind == GoalKind.RARE_CONTRACT && rarity.ordinal() >= g.param) {
+            if (g.kind == GoalKind.CONTRACTS) {
                 g.progress++;
             }
         }
@@ -252,6 +262,25 @@ public final class CompanyService {
         }
         checkGoals(level, id, a);
         checkStage(level, id, a, DataCenterApi.currentDate(level).toEpochDay());
+        book.setDirty();
+    }
+
+    /**
+     * A contract offer was accepted: the goal for a rare contract counts accepted ones, since the rare
+     * contracts of the higher classes run longer than a month.
+     */
+    public static void contractAccepted(ServerLevel level, UUID id, ContractRarity rarity) {
+        if (!Config.companyProgression()) {
+            return;
+        }
+        CompanyBook book = CompanyBook.get(level.getServer());
+        CompanyBook.Account a = book.account(id);
+        for (CompanyBook.Goal g : a.goals) {
+            if (g.kind == GoalKind.RARE_CONTRACT && rarity.ordinal() >= g.param) {
+                g.progress++;
+            }
+        }
+        checkGoals(level, id, a);
         book.setDirty();
     }
 
@@ -484,13 +513,13 @@ public final class CompanyService {
             kinds.add(GoalKind.PROJECT_STAGE);
         }
         Collections.shuffle(kinds, new java.util.Random(random.nextLong()));
-        long rewardCents = niceCents(reference * 1.5);
+        long rewardCents = niceCents(reference * GOAL_REWARD_DAYS);
         int rewardXp = (int) Math.round((50 + 15 * a.level) * xpFactor(a));
         for (GoalKind kind : kinds.subList(0, Math.min(3, kinds.size()))) {
             long target;
             int param = 0;
             switch (kind) {
-                case REVENUE -> target = niceCents(Math.max(averageIncome(a), 100_00) * daysLeft * 1.1);
+                case REVENUE -> target = niceCents(Math.max(averageIncome(a), MIN_DAILY_INCOME) * daysLeft * REVENUE_GROWTH);
                 case CONTRACTS -> target = daysLeft < 15 ? 1 : Math.min(2 + t / 5, ContractService.maxActive(t));
                 case RARE_CONTRACT -> {
                     target = 1;
@@ -498,7 +527,7 @@ public final class CompanyService {
                 }
                 case CUSTOMERS -> {
                     double now = totalCustomers(level, id);
-                    target = nice(Math.max(now + 5, now * 1.12));
+                    target = nice(Math.max(now + 5, now * CUSTOMER_GROWTH));
                 }
                 case RUF -> {
                     double ruf = ReputationService.ruf(level.getServer(), id);
@@ -584,7 +613,7 @@ public final class CompanyService {
                 }
                 case CUSTOMERS -> new CompanyBook.Stage(kind, 0, 14 + random.nextInt(7) + extra, stagePay);
                 case REVENUE -> new CompanyBook.Stage(kind, 0, 10 + random.nextInt(6) + extra, stagePay);
-                case CONTRACTS -> new CompanyBook.Stage(kind, 0, 18 + random.nextInt(8) + extra, stagePay);
+                case CONTRACTS -> new CompanyBook.Stage(kind, 0, 18 + 7 * tier.base.ordinal() + random.nextInt(8) + extra, stagePay);
             };
             stages.add(stage);
         }
@@ -634,7 +663,7 @@ public final class CompanyService {
                 s.target = nice(Math.max(now + 5, now * (1.08 + 0.04 * step)));
                 s.progress = (long) Math.floor(now);
             }
-            case REVENUE -> s.target = niceCents(Math.max(averageIncome(a), 100_00) * s.deadline * 0.9);
+            case REVENUE -> s.target = niceCents(Math.max(averageIncome(a), MIN_DAILY_INCOME) * s.deadline * (1.05 + 0.05 * step));
             case CONTRACTS -> s.target = 1 + (step >= 1 ? 1 : 0);
         }
     }

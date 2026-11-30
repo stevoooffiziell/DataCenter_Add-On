@@ -401,6 +401,7 @@ public final class ContractService {
                 }
                 account.offers.remove(offer);
                 account.active.add(offer);
+                CompanyService.contractAccepted(level, accountId, offer.rarity);
                 OwnerMessages.toOwner(server, accountId, Component.translatable("data_center_addon.contract.msg.accepted",
                         clientName(offer).copy().withColor(color(offer.rarity)), offer.accounts, Component.translatable(offer.product.translationKey()), offer.days));
             }

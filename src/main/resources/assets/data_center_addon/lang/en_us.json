@@ -756,7 +756,7 @@
   "data_center_addon.company.active_research.none": "Nothing researched yet. Spend research points in the Research view.",
   "data_center_addon.company.goal.revenue": "Earn %s of rack income",
   "data_center_addon.company.goal.contracts": "Finish %s contracts",
-  "data_center_addon.company.goal.rare_contract": "Finish a contract, at least %s",
+  "data_center_addon.company.goal.rare_contract": "Accept a contract, at least %s",
   "data_center_addon.company.goal.customers": "Reach %s customers",
   "data_center_addon.company.goal.ruf": "Reach a Ruf of %s",
   "data_center_addon.company.goal.project_stage": "Finish a stage of a large project",

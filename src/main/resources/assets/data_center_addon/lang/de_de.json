@@ -756,7 +756,7 @@
   "data_center_addon.company.active_research.none": "Noch nichts erforscht. Forschungspunkte gibst du in der Ansicht Forschung aus.",
   "data_center_addon.company.goal.revenue": "Erziele %s Rack-Einnahmen",
   "data_center_addon.company.goal.contracts": "Schließe %s Aufträge ab",
-  "data_center_addon.company.goal.rare_contract": "Schließe einen Auftrag ab, mind. %s",
+  "data_center_addon.company.goal.rare_contract": "Nimm einen Auftrag an, mind. %s",
   "data_center_addon.company.goal.customers": "Erreiche %s Kunden",
   "data_center_addon.company.goal.ruf": "Erreiche einen Ruf von %s",
   "data_center_addon.company.goal.project_stage": "Schließe eine Großprojekt-Etappe ab",
