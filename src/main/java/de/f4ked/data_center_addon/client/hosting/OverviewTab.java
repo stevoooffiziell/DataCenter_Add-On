@@ -8,8 +8,8 @@ import de.f4ked.data_center_addon.hosting.HostingSnapshot;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,9 +18,10 @@ import static de.f4ked.data_center_addon.client.hosting.Panel.ROW_H;
 import static de.f4ked.data_center_addon.client.hosting.Panel.TEXT_DY;
 
 /**
- * Overview: income cards (a real hour as in the rack's own menu, a game day, a month; with the running
- * start bonus), reputation, network, warnings, and a table by product in which running contracts count
- * with the product whose places they use.
+ * Overview, kept light so it does not overwhelm at first sight: three cards (customers, income per game day
+ * with the hour and the month in its tooltip, racks), one line each for reputation and network, all notices
+ * folded into one line with a tooltip, and a table by product in which running contracts count with the
+ * product whose places they use. The 30-day history and the details of the reputation live in their tabs.
  */
 final class OverviewTab implements ManagerTab {
     private static final int CARD_H = 36;
@@ -35,30 +36,33 @@ final class OverviewTab implements ManagerTab {
     public void render(GuiGraphics g, HostingSnapshot s, int x, int y, int w, int h) {
         int ny = cards(g, s, x, y, w);
         ny = reputationAndNetwork(g, s, x, ny, w);
-        products(g, s, x, ny + 22, w, y + h);
+        products(g, s, x, ny + 18, w, y + h);
     }
 
-    /** The five cards and the start bonus line; returns the y below them. */
+    /**
+     * Three cards (customers, per game day, racks) and the start bonus line; the hour and the month are in the
+     * tooltip of the day card. Returns the y below them.
+     */
     private int cards(GuiGraphics g, HostingSnapshot s, int x, int y, int w) {
         long bonusPerDay = s.startBonusCentsPerDay();
         long perDay = s.incomeCentsPerDay() + bonusPerDay;
         String[][] cards = {
                 {Texts.hosting("overview.customers"), GuiText.compactNumber(Math.round(s.totalCustomers()))},
-                {Texts.hosting("overview.per_hour"), GuiText.compactUsd(s.perHour(perDay))},
                 {Texts.hosting("overview.per_day"), GuiText.compactUsd(perDay)},
-                {Texts.hosting("overview.per_month"), GuiText.compactUsd(perDay * 30)},
                 {Texts.hosting("overview.racks"), s.racks().size() + (s.foreignRacks() > 0 ? " (+" + s.foreignRacks() + ")" : "")},
         };
-        int gap = 6, cardW = (w - (cards.length - 1) * gap) / cards.length;
+        int gap = 8, cardW = (w - (cards.length - 1) * gap) / cards.length;
         for (int i = 0; i < cards.length; i++) {
             int bx = x + i * (cardW + gap);
-            boolean money = i >= 1 && i <= 3;
-            g.fill(bx, y, bx + cardW, y + CARD_H, TechPanel.SLOT_BG);
-            g.fill(bx, y, bx + 2, y + CARD_H, TechPanel.ACCENT);
+            boolean money = i == 1;
+            g.fill(bx, y, bx + cardW, y + CARD_H, 0x30000000);
+            g.fill(bx, y + CARD_H - 1, bx + cardW, y + CARD_H, Panel.HEADER_LINE);
             panel.line(g, cards[i][0], bx + 8, y + 6, cardW - 12, TechPanel.TEXT_MUTED);
             panel.line(g, cards[i][1], bx + 8, y + 20, cardW - 12, money ? TechPanel.GOOD : TechPanel.TEXT);
             if (money && panel.hover(bx, y, cardW, CARD_H)) {
                 panel.tooltip(List.of(Component.literal(cards[i][0] + ": " + cards[i][1]),
+                        Component.literal(Texts.hosting("overview.per_hour") + ": " + GuiText.compactUsd(s.perHour(perDay))),
+                        Component.literal(Texts.hosting("overview.per_month") + ": " + GuiText.compactUsd(perDay * 30)),
                         Component.translatable("data_center_addon.hosting.overview.time_note").withStyle(ChatFormatting.GRAY)));
             }
         }
@@ -72,20 +76,25 @@ final class OverviewTab implements ManagerTab {
         return below;
     }
 
-    /** Reputation and network bars (label | bar | value) and the warnings; returns the y of the last line. */
+    /**
+     * Reputation and network bars (label | bar | value) and one line that folds every notice (switches without
+     * power, cable runs too long, customers waiting, panel licence) into a count with a tooltip. Returns the y
+     * of the last line.
+     */
     private int reputationAndNetwork(GuiGraphics g, HostingSnapshot s, int x, int ry, int w) {
-        // the history of the last 30 days takes the right of the two bars
-        int chartW = Math.max(60, w / 4);
-        history(g, s.standing(), x + w - chartW, ry - 2, chartW, 26);
-        int bw = w - chartW - 10;
-        int labelW = 78, valueW = Math.max(110, bw / 3);
-        int barX = x + labelW, barW = bw - labelW - valueW - 8;
+        int labelW = 78, valueW = Math.max(120, w / 3);
+        int barX = x + labelW, barW = w - labelW - valueW - 8;
         panel.line(g, Texts.hosting("overview.reputation"), x, ry + 1, labelW, TechPanel.TEXT_MUTED);
         TechPanel.bar(g, barX, ry, barW, 10, (float) (s.reputation() / ClassRules.maxRenown()), TechPanel.ACCENT);
-        String rep = s.reputation() + " / " + Math.round(ClassRules.maxRenown()) + " · "
-                + Component.translatable(CustomerTier.of(s.customerClass()).translationKey()).getString()
+        String rep = Component.translatable(CustomerTier.of(s.customerClass()).translationKey()).getString()
                 + " · " + Component.translatable("data_center_addon.reputation.ruf.short", Texts.percent((float) s.standing().ruf())).getString();
         panel.line(g, rep, barX + barW + 8, ry + 1, valueW, TechPanel.TEXT);
+        if (panel.hover(x, ry - 1, w, 12)) {
+            panel.tooltip(List.of(Component.literal(Texts.hosting("overview.reputation") + ": " + s.reputation() + " / "
+                            + Math.round(ClassRules.maxRenown())),
+                    Texts.standingSummary(s.standing(), 10),
+                    Component.translatable("data_center_addon.reputation.summary.tip").withStyle(ChatFormatting.GRAY)));
+        }
 
         int ny = ry + 16;
         HostingSnapshot.Network net = s.network();
@@ -97,64 +106,40 @@ final class OverviewTab implements ManagerTab {
                 + " " + Texts.hosting("overview.compute");
         panel.line(g, netText, barX + barW + 8, ny + 1, valueW, TechPanel.TEXT);
 
-        if (net.unpoweredSwitches() > 0 || net.overlongRuns() > 0) {
-            ny += 14;
-            Component warning = net.unpoweredSwitches() > 0
-                    ? Component.translatable("data_center_addon.hosting.overview.unpowered", net.unpoweredSwitches())
-                    : Component.translatable("data_center_addon.hosting.overview.overlong", net.overlongRuns());
-            panel.line(g, "⚠ " + warning.getString(), x, ny + 1, w, net.unpoweredSwitches() > 0 ? TechPanel.DANGER : TechPanel.WARN);
+        List<Component> notices = new ArrayList<>();
+        boolean danger = net.unpoweredSwitches() > 0;
+        if (net.unpoweredSwitches() > 0) {
+            notices.add(Component.translatable("data_center_addon.hosting.overview.unpowered", net.unpoweredSwitches())
+                    .withStyle(ChatFormatting.RED));
+        }
+        if (net.overlongRuns() > 0) {
+            notices.add(Component.translatable("data_center_addon.hosting.overview.overlong", net.overlongRuns())
+                    .withStyle(ChatFormatting.GOLD));
         }
         long waiting = Math.round(s.market().waiting());
         if (waiting > 0) {
-            ny += 14;
-            panel.line(g, "⚠ " + Component.translatable("data_center_addon.hosting.overview.waiting", GuiText.compactNumber(waiting))
-                    .getString(), x, ny + 1, w, TechPanel.WARN);
+            notices.add(Component.translatable("data_center_addon.hosting.overview.waiting", GuiText.compactNumber(waiting))
+                    .withStyle(ChatFormatting.GOLD));
         }
-        if (s.standing().measured() || !s.standing().recent().isEmpty()) {
-            ny += 14;
-            Component summary = Texts.standingSummary(s.standing(), 2);
-            panel.line(g, summary.getString(), x, ny + 1, w, TechPanel.TEXT_MUTED);
+        if (s.licenceBoundRacks() > 0) {
+            notices.add(Component.translatable("data_center_addon.hosting.overview.licence", s.licenceBoundRacks())
+                    .withStyle(ChatFormatting.GOLD));
+        }
+        if (!notices.isEmpty()) {
+            ny += 16;
+            String line = notices.size() == 1
+                    ? "⚠ " + notices.get(0).getString()
+                    : Component.translatable("data_center_addon.hosting.overview.notices", notices.size()).getString();
+            panel.line(g, line, x, ny + 1, w, danger ? TechPanel.DANGER : TechPanel.WARN);
             if (panel.hover(x, ny - 1, w, 12)) {
-                panel.tooltip(List.of(Texts.standingSummary(s.standing(), 10),
-                        Component.translatable("data_center_addon.reputation.summary.tip").withStyle(ChatFormatting.GRAY)));
+                List<Component> tip = new ArrayList<>();
+                for (Component notice : notices) {
+                    tip.add(Component.literal("⚠ ").append(notice));
+                }
+                panel.tooltip(tip);
             }
-        }
-        int licenceBound = s.licenceBoundRacks();
-        if (licenceBound > 0) {
-            ny += 14;
-            Component warning = Component.literal("⚠ ")
-                    .append(Component.translatable("data_center_addon.hosting.overview.licence", licenceBound));
-            List<FormattedCharSequence> lines = panel.font.split(warning, w);
-            for (int i = 0; i < lines.size() && i < 2; i++) {
-                g.drawString(panel.font, lines.get(i), x, ny + 1 + i * 10, TechPanel.WARN, false);
-            }
-            ny += Math.min(lines.size(), 2) * 10 - 10;
         }
         return ny;
-    }
-
-    /** Ruf (green) and renown (blue) over the last 30 days; hover for the values. */
-    private void history(GuiGraphics g, HostingSnapshot.Standing st, int x, int y, int w, int h) {
-        g.fill(x, y, x + w, y + h, TechPanel.SLOT_BG);
-        if (st.rufHistory().size() < 2) {
-            g.drawCenteredString(panel.font, Texts.reputation("history.empty"), x + w / 2, y + h / 2 - 4, TechPanel.TEXT_MUTED);
-        } else {
-            double maxRenown = 100;
-            for (double v : st.renownHistory()) {
-                maxRenown = Math.max(maxRenown, v * 1.1);
-            }
-            Panel.chart(g, x + 2, y + 2, w - 4, h - 4, st.renownHistory(), 0, maxRenown, TechPanel.ACCENT);
-            Panel.chart(g, x + 2, y + 2, w - 4, h - 4, st.rufHistory(), 0, 1, TechPanel.GOOD);
-        }
-        if (panel.hover(x, y, w, h)) {
-            List<Double> ruf = st.rufHistory(), renown = st.renownHistory();
-            String first = ruf.isEmpty() ? "–" : Texts.percent(ruf.get(0).floatValue()) + " / " + Math.round(renown.get(0));
-            String last = ruf.isEmpty() ? "–" : Texts.percent(ruf.get(ruf.size() - 1).floatValue()) + " / "
-                    + Math.round(renown.get(renown.size() - 1));
-            panel.tooltip(List.of(Component.translatable("data_center_addon.reputation.history", ruf.size() - 1),
-                    Component.translatable("data_center_addon.reputation.history.legend").withStyle(ChatFormatting.GRAY),
-                    Component.translatable("data_center_addon.reputation.history.values", first, last).withStyle(ChatFormatting.GRAY)));
-        }
     }
 
     /** Sums of one product row. */

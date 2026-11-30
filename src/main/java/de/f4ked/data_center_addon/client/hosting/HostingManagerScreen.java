@@ -19,7 +19,8 @@ import java.util.Map;
 
 /**
  * The Hosting Manager screen, in Data Center's tech-panel look: a frame with seven tabs (overview,
- * customers, racks, contracts, startup, market, reputation). Each tab is its own class; {@link Panel} draws for them and
+ * customers, racks, contracts, startup, market, reputation), drawn as plain labels with a line under the
+ * active one so they do not crowd the title. Each tab is its own class; {@link Panel} draws for them and
  * collects what can be clicked.
  * <p>
  * The window grows with the screen (between {@link #MIN_W}x{@link #MIN_H} and
@@ -36,6 +37,8 @@ public class HostingManagerScreen extends TechPanelScreen<HostingManagerMenu> {
     private static final int TAB_W_MIN = 42;
     private static final int TAB_W_MAX = 64;
     private static final int TAB_H = 16;
+    /** Background of the content area: a light shade, so the page does not sit in a black box. */
+    private static final int CONTENT_BG = 0x40000000;
 
     /** The tabs in order; the name gives the label key {@code data_center_addon.hosting.tab.<name>}. */
     private enum Tab {
@@ -103,7 +106,7 @@ public class HostingManagerScreen extends TechPanelScreen<HostingManagerMenu> {
         }
 
         int cx = x + PAD, cy = y + HEADER_H, cw = w - 2 * PAD, ch = h - HEADER_H - PAD;
-        g.fill(cx, cy, cx + cw, cy + ch, 0x80000000);
+        g.fill(cx, cy, cx + cw, cy + ch, CONTENT_BG);
         Component problem = problem();
         if (problem != null) {
             panel.message(g, cx, cy, cw, ch, problem);
@@ -126,9 +129,16 @@ public class HostingManagerScreen extends TechPanelScreen<HostingManagerMenu> {
             int tx = x + w - PAD - (all.length - i) * (tabW + 3) + 3;
             int ty = y + 6;
             boolean active = t == tab;
-            g.fill(tx, ty, tx + tabW, ty + TAB_H, active ? TechPanel.ACCENT : panel.hover(tx, ty, tabW, TAB_H) ? Panel.HOVER_BG : TechPanel.SLOT_BG);
+            boolean hovered = panel.hover(tx, ty, tabW, TAB_H);
+            // plain labels: only the active tab gets a line under it, a hovered one a faint shade
+            if (active) {
+                g.fill(tx + 2, ty + TAB_H - 2, tx + tabW - 2, ty + TAB_H, TechPanel.ACCENT);
+            } else if (hovered) {
+                g.fill(tx, ty, tx + tabW, ty + TAB_H, 0x20FFFFFF);
+            }
             String label = Texts.hosting("tab." + t.name().toLowerCase(Locale.ROOT));
-            g.drawCenteredString(font, GuiText.fit(font, label, tabW - 4), tx + tabW / 2, ty + 4, active ? Panel.ON_ACCENT : TechPanel.TEXT);
+            g.drawCenteredString(font, GuiText.fit(font, label, tabW - 4), tx + tabW / 2, ty + 4,
+                    active ? TechPanel.TEXT : hovered ? TechPanel.TEXT : TechPanel.TEXT_MUTED);
             panel.clickable(tx, ty, tabW, TAB_H, () -> {
                 tab = t;
                 panel.scroll = 0;

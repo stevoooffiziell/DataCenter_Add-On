@@ -22,11 +22,11 @@ final class Panel {
     static final int ROW_H = 15;
     static final int TEXT_DY = 4;
     static final int LINE_H = 11;
-    static final int ROW_ALT = 0x14FFFFFF;
+    static final int ROW_ALT = 0x0AFFFFFF;
     static final int ROW_HOVER = 0x30FFFFFF;
     static final int ROW_SELECTED = 0x405AB0E0;
     static final int ON_ACCENT = 0xFF101418;
-    static final int HEADER_LINE = 0x605AB0E0;
+    static final int HEADER_LINE = 0x305AB0E0;
     static final int HOVER_BG = 0xFF2A3440;
     /** Background of a button that does the main thing (accept, deliver, take). */
     static final int BUTTON_PRIMARY = 0xFF2E6E8E;
@@ -134,11 +134,11 @@ final class Panel {
         return col;
     }
 
-    /** Column titles ({@code data_center_addon.hosting.*} keys) with a line under them. */
+    /** Column titles ({@code data_center_addon.hosting.*} keys), in muted grey, with a faint line under them. */
     void header(GuiGraphics g, int x, int y, int w, int[] col, String... keys) {
         for (int i = 0; i < keys.length && i < col.length; i++) {
             int maxW = (i + 1 < col.length ? col[i + 1] : x + w) - col[i] - 6;
-            line(g, Texts.hosting(keys[i]), col[i], y + TEXT_DY, maxW, TechPanel.ACCENT);
+            line(g, Texts.hosting(keys[i]), col[i], y + TEXT_DY, maxW, TechPanel.TEXT_MUTED);
         }
         g.fill(x, y + ROW_H, x + w, y + ROW_H + 1, HEADER_LINE);
     }
