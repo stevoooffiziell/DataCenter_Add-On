@@ -19,7 +19,9 @@ import org.slf4j.Logger;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -65,6 +67,56 @@ public final class Accounts {
         Account account = get(server, owner);
         account.experience = Math.max(0, account.experience + amount);
         AccountBook.get(server).setDirty();
+    }
+
+    /** Adds a share of experience; whole points are credited as they add up. */
+    public static void addExperience(MinecraftServer server, @Nullable UUID owner, double amount) {
+        if (owner == null || amount <= 0) {
+            return;
+        }
+        Account account = get(server, owner);
+        double total = account.experienceFraction + amount;
+        long whole = (long) Math.floor(total);
+        account.experience += whole;
+        account.experienceFraction = total - whole;
+        AccountBook.get(server).setDirty();
+    }
+
+    /** Takes experience if the account has that much; false (and nothing taken) otherwise. */
+    public static boolean spendExperience(MinecraftServer server, UUID owner, long amount) {
+        Account account = get(server, owner);
+        if (account.experience < amount) {
+            return false;
+        }
+        account.experience -= amount;
+        AccountBook.get(server).setDirty();
+        return true;
+    }
+
+    public static void setStage(MinecraftServer server, UUID owner, int stage) {
+        get(server, owner).stage = Math.max(Account.FIRST_STAGE, Math.min(Account.LAST_STAGE, stage));
+        AccountBook.get(server).setDirty();
+    }
+
+    public static void setResearch(MinecraftServer server, UUID owner, String node, int level) {
+        get(server, owner).research.put(node, Math.max(0, level));
+        AccountBook.get(server).setDirty();
+    }
+
+    /** The last in-world day the daily step ran for (epoch day), or -1. */
+    public static long lastDay(MinecraftServer server) {
+        return AccountBook.get(server).lastDay;
+    }
+
+    public static void setLastDay(MinecraftServer server, long day) {
+        AccountBook book = AccountBook.get(server);
+        book.lastDay = day;
+        book.setDirty();
+    }
+
+    /** Every account of the world, by owner. Read only. */
+    public static Map<UUID, Account> all(MinecraftServer server) {
+        return Collections.unmodifiableMap(AccountBook.get(server).accounts);
     }
 
     /** Changes the Ruf by {@code delta} points, kept between 0 and 100. */

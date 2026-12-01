@@ -7,6 +7,8 @@ import de.f4ked.data_center_addon.Data_center_addon;
 import de.f4ked.data_center_addon.core.GamePace;
 import de.f4ked.data_center_addon.core.Money;
 import de.f4ked.data_center_addon.core.Accounts;
+import de.f4ked.data_center_addon.progression.Research;
+import de.f4ked.data_center_addon.progression.ResearchService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -29,7 +31,7 @@ import java.util.UUID;
  * AI jobs and own models: accounts run them in the AI Manager on the accelerator compute of their AI Racks.
  * <ul>
  *   <li>Every AI Manager cabled to AI Racks reports the accelerator compute it gets each tick and the storage
- *       of those racks ({@link #supply}). The account's compute (plus its {@link AiResearch#KERNELS} research)
+ *       of those racks ({@link #supply}). The account's compute (plus its {@link Research#AI_KERNELS} research)
  *       goes first to its inference jobs (each up to its rate), then to the APIs of its own models, then to
  *       its training jobs, and what is left to the own model in training.</li>
  *   <li>A training job is done when it has had its compute; it pays then. Not done by its deadline, it fails
@@ -141,13 +143,13 @@ public final class AiService {
             UUID id = e.getKey();
             AiBook.Account account = e.getValue();
             long reported = SUPPLY.getOrDefault(id, 0L);
-            long supply = Math.round(reported * (1 + AiResearch.KERNELS.effect(account.research(AiResearch.KERNELS)) / 100));
+            long supply = Math.round(reported * (1 + Research.AI_KERNELS.effect(account.research(Research.AI_KERNELS)) / 100));
             long storage = STORAGE.getOrDefault(id, 0L);
             if (!account.active.isEmpty() || !account.models.isEmpty()) {
                 dirty |= run(level, id, account, supply, storage);
             }
             // the managers ask for what the jobs want; the Kernels research makes up the rest
-            double kernels = 1 + AiResearch.KERNELS.effect(account.research(AiResearch.KERNELS)) / 100;
+            double kernels = 1 + Research.AI_KERNELS.effect(account.research(Research.AI_KERNELS)) / 100;
             LAST.put(id, new long[]{supply, (long) Math.ceil(wanted(level, account, today, dayTicks) / kernels), storage});
             if (account.lastDay >= 0 && today > account.lastDay) {
                 int days = (int) Math.min(GamePace.catchUpDays(), today - account.lastDay);
@@ -265,7 +267,7 @@ public final class AiService {
         model.serveNeed = model.rate / 2;
         double cardCents = AiMarket.referenceCompute(level) * AiMarket.centsPerCompute(level);
         AiBook.Account account = AiBook.get(level.getServer()).account(id);
-        double sales = 1 + AiResearch.SALES.effect(account.research(AiResearch.SALES)) / 100;
+        double sales = 1 + Research.AI_SALES.effect(account.research(Research.AI_SALES)) / 100;
         model.payCents = Math.max(100, Math.round(model.size.cards * cardCents / API_PAYBACK_DAYS * model.quality * sales));
         model.finishedDay = DataCenterApi.currentDate(level).toEpochDay();
         double ruf = ruf(model.size.cards) * model.quality;
@@ -384,23 +386,18 @@ public final class AiService {
     }
 
     static int maxActive(AiBook.Account account) {
-        return MAX_ACTIVE + (int) AiResearch.JOB_SLOTS.effect(account.research(AiResearch.JOB_SLOTS));
+        return MAX_ACTIVE + (int) Research.AI_JOB_SLOTS.effect(account.research(Research.AI_JOB_SLOTS));
     }
 
     static int maxOffers(AiBook.Account account) {
-        return MAX_OFFERS + (int) AiResearch.OFFER_SLOTS.effect(account.research(AiResearch.OFFER_SLOTS));
-    }
-
-    /** Money the next level of a research costs, in cents. */
-    static long researchCents(AiResearch r, int nextLevel) {
-        return Math.round(r.baseCents(nextLevel) * Config.researchCost());
+        return MAX_OFFERS + (int) Research.AI_OFFER_SLOTS.effect(account.research(Research.AI_OFFER_SLOTS));
     }
 
     /** Training data an own model of this size wants today, in GB: the data of the day per card, less with research. */
     static double dataGb(AiModelSize size, LocalDate today, int pipeline) {
         double years = Math.max(0, (today.toEpochDay() - LocalDate.of(1998, 1, 1).toEpochDay()) / 365.25);
         double perCard = DATA_GB_1998 * Math.pow(2, years / DATA_DOUBLING_YEARS);
-        return size.cards * perCard * Math.max(0, 1 - AiResearch.DATA_PIPELINE.effect(pipeline) / 100);
+        return size.cards * perCard * Math.max(0, 1 - Research.AI_DATA_PIPELINE.effect(pipeline) / 100);
     }
 
     private static void charge(ServerLevel level, UUID id, AiBook.Job job) {
@@ -425,7 +422,7 @@ public final class AiService {
         AiJobKind kind = pool.get(random.nextInt(pool.size()));
         int cards = kind.minCards + random.nextInt(kind.maxCards - kind.minCards + 1);
         double reference = AiMarket.referenceCompute(level);
-        double sales = 1 + AiResearch.SALES.effect(account.research(AiResearch.SALES)) / 100;
+        double sales = 1 + Research.AI_SALES.effect(account.research(Research.AI_SALES)) / 100;
         double cardCents = reference * AiMarket.centsPerCompute(level) * sales;
         long expires = today.toEpochDay() + GamePace.mcDays(OFFER_MC_DAYS) - 1;
         if (kind.training) {
@@ -459,7 +456,7 @@ public final class AiService {
 
     /**
      * Something done in the AI Manager: accept an offer or cancel a running job (by job id), research (by
-     * {@link AiResearch} ordinal), start training an own model (by {@link AiModelSize} ordinal) or retire one
+     * {@link Research} ordinal, AI nodes only), start training an own model (by {@link AiModelSize} ordinal) or retire one
      * (by model id; one in training is dropped).
      */
     static void apply(ServerLevel level, UUID id, int arg, Action action) {
@@ -498,29 +495,20 @@ public final class AiService {
                 }
             }
             case RESEARCH -> {
-                AiResearch r = AiResearch.of(arg);
-                int next = account.research(r) + 1;
-                if (next > r.max || account.jobsDone < r.minJobs(next)) {
-                    return;
+                Research r = Research.of(arg);
+                if (r.branch == Research.Branch.AI) {
+                    ResearchService.buy(level, id, r);
                 }
-                long cost = researchCents(r, next);
-                if (DataCenterApi.balanceCents(level, id) < cost || !DataCenterApi.withdraw(level, id, cost)) {
-                    return;
-                }
-                account.research[r.ordinal()] = next;
-                OwnerMessages.toOwner(level.getServer(), id, Component.translatable("data_center_addon.ai.msg.researched",
-                        Component.translatable(r.key()), next).withStyle(ChatFormatting.AQUA));
-                book.setDirty();
             }
             case TRAIN -> {
                 AiModelSize size = AiModelSize.of(arg);
                 if (account.training() != null || account.models.size() >= MAX_MODELS
-                        || account.research(AiResearch.MODEL_SIZE) < size.research) {
+                        || account.research(Research.AI_MODEL_SIZE) < size.research) {
                     return;
                 }
                 double rate = size.cards * (double) AiMarket.referenceCompute(level);
                 double need = rate * MODEL_DAYS * BALANCED_DAY_TICKS;
-                double data = dataGb(size, date, account.research(AiResearch.DATA_PIPELINE));
+                double data = dataGb(size, date, account.research(Research.AI_DATA_PIPELINE));
                 account.models.add(new AiBook.Model(account.nextModelId++, size, AiJobKind.Era.of(date), need, rate, data));
                 book.setDirty();
             }
@@ -556,18 +544,20 @@ public final class AiService {
                     (long) Math.min(Long.MAX_VALUE, m.done ? m.serveNeed : m.rate), Math.round(m.payCents * value), (float) value,
                     m.lastCompute, m.earnedCents, (long) m.dataGb));
         }
-        int[] levels = account.research.clone();
-        long[] costs = new long[AiResearch.values().length];
-        for (AiResearch r : AiResearch.values()) {
-            costs[r.ordinal()] = levels[r.ordinal()] >= r.max ? 0 : researchCents(r, levels[r.ordinal()] + 1);
+        Research[] nodes = Research.values();
+        int[] levels = new int[nodes.length];
+        long[] costs = new long[nodes.length];
+        for (Research r : nodes) {
+            levels[r.ordinal()] = account.research(r);
+            costs[r.ordinal()] = levels[r.ordinal()] >= r.max ? 0 : ResearchService.cents(r, levels[r.ordinal()] + 1);
         }
         long[] modelData = new long[AiModelSize.values().length];
         for (AiModelSize size : AiModelSize.values()) {
-            modelData[size.ordinal()] = Math.round(dataGb(size, date, account.research(AiResearch.DATA_PIPELINE)));
+            modelData[size.ordinal()] = Math.round(dataGb(size, date, account.research(Research.AI_DATA_PIPELINE)));
         }
         AiJobKind.Era era = AiJobKind.Era.of(date);
         return new AiSnapshot(connected, lastSupply(id), demand(id), AiMarket.referenceCompute(level), era.ordinal(), storage,
-                account.jobsDone, maxActive(account), levels, costs, modelData, offers, active, models);
+                Accounts.get(level.getServer(), id).experience(), maxActive(account), levels, costs, modelData, offers, active, models);
     }
 
     private static AiSnapshot.Job view(AiBook.Job job, boolean offer, long today) {

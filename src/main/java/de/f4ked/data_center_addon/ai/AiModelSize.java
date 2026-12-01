@@ -7,7 +7,7 @@ import java.util.Locale;
  * a model trains on that many cards and then serves its API on half of them.
  *
  * @param cards    cards of the day the training keeps busy
- * @param research level of {@link AiResearch#MODEL_SIZE} it needs
+ * @param research level of {@link de.f4ked.data_center_addon.progression.Research#AI_MODEL_SIZE} it needs
  */
 public enum AiModelSize {
     SMALL(4, 0),

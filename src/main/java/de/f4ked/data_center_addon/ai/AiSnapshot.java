@@ -3,6 +3,7 @@ package de.f4ked.data_center_addon.ai;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
+import de.f4ked.data_center_addon.progression.Research;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,24 +17,24 @@ import java.util.List;
  * @param reference     compute per tick of one accelerator card of the day
  * @param era           {@link AiJobKind.Era} ordinal of today
  * @param storageGb     storage of the AI Racks its managers reach, the data for own models
- * @param jobsDone      AI jobs finished, which research needs
+ * @param experience    the company's experience, which research costs
  * @param maxActive     jobs that can run at once
- * @param research      research levels by {@link AiResearch} ordinal
- * @param researchCents money the next level of each research costs (0 at the highest level)
+ * @param research      research levels by {@link Research} ordinal (the whole tree)
+ * @param researchCents money the next level of each node costs (0 at the highest level)
  * @param modelDataGb   data a new own model of each {@link AiModelSize} wants
  */
-public record AiSnapshot(boolean connected, long compute, long demand, long reference, int era, long storageGb, int jobsDone,
+public record AiSnapshot(boolean connected, long compute, long demand, long reference, int era, long storageGb, long experience,
                          int maxActive, int[] research, long[] researchCents, long[] modelDataGb, List<Job> offers,
                          List<Job> active, List<Model> models) {
     public static final AiSnapshot EMPTY = new AiSnapshot(false, 0, 0, 0, 0, 0, 0, AiService.MAX_ACTIVE,
-            new int[AiResearch.values().length], new long[AiResearch.values().length], new long[AiModelSize.values().length],
+            new int[Research.values().length], new long[Research.values().length], new long[AiModelSize.values().length],
             List.of(), List.of(), List.of());
 
-    public int research(AiResearch r) {
+    public int research(Research r) {
         return r.ordinal() < research.length ? research[r.ordinal()] : 0;
     }
 
-    public long researchCents(AiResearch r) {
+    public long researchCents(Research r) {
         return r.ordinal() < researchCents.length ? researchCents[r.ordinal()] : 0;
     }
 
@@ -138,7 +139,7 @@ public record AiSnapshot(boolean connected, long compute, long demand, long refe
                 buf.writeVarLong(s.reference);
                 buf.writeVarInt(s.era);
                 buf.writeVarLong(s.storageGb);
-                buf.writeVarInt(s.jobsDone);
+                buf.writeVarLong(s.experience);
                 buf.writeVarInt(s.maxActive);
                 buf.writeVarIntArray(s.research);
                 buf.writeLongArray(s.researchCents);
@@ -157,7 +158,7 @@ public record AiSnapshot(boolean connected, long compute, long demand, long refe
                 long reference = buf.readVarLong();
                 int era = buf.readVarInt();
                 long storage = buf.readVarLong();
-                int jobsDone = buf.readVarInt();
+                long experience = buf.readVarLong();
                 int maxActive = buf.readVarInt();
                 int[] research = buf.readVarIntArray(64);
                 long[] costs = buf.readLongArray(null, 64);
@@ -169,7 +170,7 @@ public record AiSnapshot(boolean connected, long compute, long demand, long refe
                 for (int i = 0; i < n; i++) {
                     models.add(Model.read(buf));
                 }
-                return new AiSnapshot(connected, compute, demand, reference, era, storage, jobsDone, maxActive, research, costs,
+                return new AiSnapshot(connected, compute, demand, reference, era, storage, experience, maxActive, research, costs,
                         modelData, offers, active, models);
             });
 

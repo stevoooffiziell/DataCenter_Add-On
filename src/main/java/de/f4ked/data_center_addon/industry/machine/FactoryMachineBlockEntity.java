@@ -1,6 +1,8 @@
 package de.f4ked.data_center_addon.industry.machine;
 
 import de.f4ked.data_center_addon.Config;
+import de.f4ked.data_center_addon.progression.Research;
+import de.f4ked.data_center_addon.progression.ResearchService;
 import de.f4ked.data_center_addon.industry.IndustryContent;
 import de.f4ked.data_center_addon.industry.manager.FactoryMachine;
 import net.minecraft.core.BlockPos;
@@ -177,7 +179,7 @@ public class FactoryMachineBlockEntity extends BlockEntity implements MenuProvid
             state = FactoryMachine.State.BLOCKED;
             return;
         }
-        double speed = Config.machineSpeed();
+        double speed = Config.machineSpeed() * Research.PRODUCTION_SPEED.factor(ResearchService.levelAt(level, worldPosition, Research.PRODUCTION_SPEED));
         int draw = (int) Math.ceil(r.fePerTick() * speed * Config.machineEnergy());
         if (energy.getEnergyStored() < draw) {
             state = FactoryMachine.State.NO_POWER;

@@ -18,8 +18,12 @@ import java.util.List;
  * @param args the translation's arguments, already as text
  */
 public record Notice(long day, String key, List<String> args) {
+    /** The text; arguments that are text keys of the add-on are translated too. */
     public Component text() {
-        return Component.translatable(key, args.toArray());
+        Object[] parts = args.stream()
+                .map(a -> a.startsWith("data_center_addon.") ? (Object) Component.translatable(a) : a)
+                .toArray();
+        return Component.translatable(key, parts);
     }
 
     CompoundTag save() {

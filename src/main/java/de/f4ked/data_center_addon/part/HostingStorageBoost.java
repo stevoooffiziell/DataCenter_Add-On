@@ -30,8 +30,13 @@ public final class HostingStorageBoost {
     }
 
     public static long capacityGb(StorageSpec spec) {
+        return capacityGb(spec, 1.0);
+    }
+
+    /** With an extra factor on the boost, the owner's Storage Density research. */
+    public static long capacityGb(StorageSpec spec, double research) {
         long capacity = spec.getCapacityGb();
-        double boost = Config.hostingStorageBoost();
+        double boost = Config.hostingStorageBoost() * research;
         if (boost <= 1.0 || !isAddonPart(spec)) {
             return capacity;
         }

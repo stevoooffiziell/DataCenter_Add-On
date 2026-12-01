@@ -3,6 +3,7 @@ package de.f4ked.data_center_addon.industry.chipfab;
 import com.mojang.serialization.MapCodec;
 import de.f4ked.data_center_addon.industry.IndustryContent;
 import de.f4ked.data_center_addon.industry.machine.FactoryMachineBlock;
+import de.f4ked.data_center_addon.progression.Unlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,6 +68,9 @@ public class ChipFabControllerBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (Unlocks.denied(player, Unlocks.Feature.FULL_INDUSTRY)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof ChipFabBlockEntity be) {
             serverPlayer.openMenu(be, buf -> buf.writeBlockPos(pos));
         }

@@ -1,5 +1,7 @@
 package de.f4ked.data_center_addon.ai;
 
+import de.f4ked.data_center_addon.progression.Research;
+import de.f4ked.data_center_addon.progression.ResearchService;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -13,36 +15,54 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** The AI side of every account: job offers and running jobs, own models, research and experience. Saved with the world. */
+/** The AI side of every account: job offers and running jobs and own models. Saved with the world. */
 public final class AiBook extends SavedData {
     private static final String NAME = "data_center_addon_ai";
 
     final Map<UUID, Account> accounts = new HashMap<>();
 
+    /** The server the book belongs to; set on every {@link #get}, for the accounts' research levels. */
+    private MinecraftServer server;
+
     public static AiBook get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(
+        AiBook book = server.overworld().getDataStorage().computeIfAbsent(
                 new SavedData.Factory<>(AiBook::new, AiBook::load, null), NAME);
+        if (book.server != server) {
+            book.server = server;
+            book.accounts.forEach((id, account) -> account.attach(server, id));
+        }
+        return book;
     }
 
     Account account(UUID id) {
-        return accounts.computeIfAbsent(id, k -> new Account());
+        Account account = accounts.computeIfAbsent(id, k -> new Account());
+        account.attach(server, id);
+        return account;
     }
 
     static final class Account {
         final List<Job> offers = new ArrayList<>();
         final List<Job> active = new ArrayList<>();
         final List<Model> models = new ArrayList<>();
-        /** Research levels by {@link AiResearch} ordinal. */
-        final int[] research = new int[AiResearch.values().length];
         int nextId = 1;
         int nextModelId = 1;
-        /** AI jobs finished: the account's AI experience, which research needs. */
+        /** AI jobs finished. */
         int jobsDone;
         /** Last epoch day settled; -1 before the first. */
         long lastDay = -1;
 
-        int research(AiResearch r) {
-            return research[r.ordinal()];
+        /** The company the account belongs to, for its research levels; not saved. */
+        private MinecraftServer server;
+        private UUID owner;
+
+        void attach(MinecraftServer server, UUID owner) {
+            this.server = server;
+            this.owner = owner;
+        }
+
+        /** The company's level of an AI research node (the one research tree, {@link Research}). */
+        int research(Research r) {
+            return server == null ? 0 : ResearchService.level(server, owner, r);
         }
 
         /** The model in training, or null. */
@@ -234,8 +254,6 @@ public final class AiBook extends SavedData {
             account.lastDay = a.contains("lastDay") ? a.getLong("lastDay") : -1;
             account.nextModelId = Math.max(1, a.getInt("nextModelId"));
             account.jobsDone = a.getInt("jobsDone");
-            int[] research = a.getIntArray("research");
-            System.arraycopy(research, 0, account.research, 0, Math.min(research.length, account.research.length));
             for (Tag o : a.getList("models", Tag.TAG_COMPOUND)) {
                 account.models.add(Model.load((CompoundTag) o));
             }
@@ -260,7 +278,6 @@ public final class AiBook extends SavedData {
             a.putLong("lastDay", account.lastDay);
             a.putInt("nextModelId", account.nextModelId);
             a.putInt("jobsDone", account.jobsDone);
-            a.putIntArray("research", account.research);
             ListTag models = new ListTag();
             account.models.forEach(m -> models.add(m.save()));
             a.put("models", models);

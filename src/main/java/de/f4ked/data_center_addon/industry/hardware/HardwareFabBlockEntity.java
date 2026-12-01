@@ -3,6 +3,8 @@ package de.f4ked.data_center_addon.industry.hardware;
 import com.example.datacenter.api.DataCenterApi;
 import com.example.datacenter.shop.ShopEntry;
 import de.f4ked.data_center_addon.Config;
+import de.f4ked.data_center_addon.progression.Research;
+import de.f4ked.data_center_addon.progression.ResearchService;
 import de.f4ked.data_center_addon.industry.IndustryContent;
 import de.f4ked.data_center_addon.industry.machine.FactoryMachineBlock;
 import de.f4ked.data_center_addon.industry.manager.FactoryMachine;
@@ -210,7 +212,8 @@ public class HardwareFabBlockEntity extends BlockEntity implements MenuProvider,
             return false;
         }
         if (plan == null || level.getGameTime() % 20 == 0) {
-            plan = HardwarePlan.plan(entry, level, DataCenterApi.currentDate(level));
+            plan = HardwarePlan.plan(entry, level, DataCenterApi.currentDate(level),
+                    ResearchService.levelAt(level, worldPosition, Research.MATERIAL_EFFICIENCY));
         }
         if (!HardwarePlan.buildable(entry, level)) {
             status = Status.NOT_ON_SALE;
@@ -225,7 +228,7 @@ public class HardwareFabBlockEntity extends BlockEntity implements MenuProvider,
             status = Status.OUTPUT_FULL;
             return false;
         }
-        double speed = Config.machineSpeed();
+        double speed = Config.machineSpeed() * Research.PRODUCTION_SPEED.factor(ResearchService.levelAt(level, worldPosition, Research.PRODUCTION_SPEED));
         int draw = (int) Math.ceil(HardwarePlan.FE_PER_TICK * speed * Config.machineEnergy());
         if (energy.getEnergyStored() < draw) {
             status = Status.NO_POWER;

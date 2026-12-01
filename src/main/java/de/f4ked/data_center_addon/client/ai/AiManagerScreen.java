@@ -9,9 +9,9 @@ import de.f4ked.data_center_addon.ai.AiManagerMenu;
 import de.f4ked.data_center_addon.ai.AiModelSize;
 import de.f4ked.data_center_addon.ai.AiPayloads;
 import de.f4ked.data_center_addon.ai.AiPods;
-import de.f4ked.data_center_addon.ai.AiResearch;
 import de.f4ked.data_center_addon.ai.AiService;
 import de.f4ked.data_center_addon.ai.AiSnapshot;
+import de.f4ked.data_center_addon.progression.Research;
 import de.f4ked.data_center_addon.core.GamePace;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -327,7 +327,7 @@ public class AiManagerScreen extends TechPanelScreen<AiManagerMenu> {
 
     private void sizeRow(GuiGraphics g, AiSnapshot s, AiModelSize size, int x, int y, int w, int index, boolean busy) {
         stripe(g, x, y, w, index);
-        boolean unlocked = s.research(AiResearch.MODEL_SIZE) >= size.research;
+        boolean unlocked = s.research(Research.AI_MODEL_SIZE) >= size.research;
         int nameW = (int) (w * 0.34);
         g.drawString(font, GuiText.fit(font, Component.translatable(size.key() + ".title").getString(), nameW - 4), x, y + 3,
                 unlocked ? TechPanel.TEXT : TechPanel.TEXT_MUTED, false);
@@ -360,12 +360,12 @@ public class AiManagerScreen extends TechPanelScreen<AiManagerMenu> {
 
     private void researchTab(GuiGraphics g, AiSnapshot s, int tx, int ty, int tw, int bottom) {
         heading(g, tx, ty, tw, Component.translatable("data_center_addon.ai.research"));
-        String xp = Component.translatable("data_center_addon.ai.experience", s.jobsDone()).getString();
+        String xp = Component.translatable("data_center_addon.ai.experience", s.experience()).getString();
         g.drawString(font, xp, tx + tw - font.width(xp), ty, TechPanel.VIOLET, false);
         ty += 12;
-        AiResearch[] all = AiResearch.values();
-        for (int i = 0; i < all.length && ty + ROW_H <= bottom; i++) {
-            researchRow(g, s, all[i], tx, ty, tw, i);
+        List<Research> all = Research.of(Research.Branch.AI);
+        for (int i = 0; i < all.size() && ty + ROW_H <= bottom; i++) {
+            researchRow(g, s, all.get(i), tx, ty, tw, i);
             ty += ROW_H;
         }
         ty += 4;
@@ -375,7 +375,7 @@ public class AiManagerScreen extends TechPanelScreen<AiManagerMenu> {
         }
     }
 
-    private void researchRow(GuiGraphics g, AiSnapshot s, AiResearch r, int x, int y, int w, int index) {
+    private void researchRow(GuiGraphics g, AiSnapshot s, Research r, int x, int y, int w, int index) {
         stripe(g, x, y, w, index);
         int level = s.research(r);
         boolean max = level >= r.max;
@@ -393,8 +393,8 @@ public class AiManagerScreen extends TechPanelScreen<AiManagerMenu> {
         if (max) {
             label = Component.translatable("data_center_addon.ai.research.max").getString();
         } else {
-            int need = r.minJobs(level + 1);
-            boolean ready = s.jobsDone() >= need;
+            long need = r.experience(level + 1);
+            boolean ready = s.experience() >= need;
             String req = ready ? GuiText.compactUsd(s.researchCents(r))
                     : Component.translatable("data_center_addon.ai.research.needs", need).getString();
             g.drawString(font, GuiText.fit(font, req, x + w - BUTTON_W - 6 - col), col, y + 6,
@@ -412,7 +412,7 @@ public class AiManagerScreen extends TechPanelScreen<AiManagerMenu> {
             lines.add(Component.translatable("data_center_addon.ai.research.now", number(r.effect(level))));
             if (!max) {
                 lines.add(Component.translatable("data_center_addon.ai.research.next", GuiText.compactUsd(s.researchCents(r)),
-                        r.minJobs(level + 1)).withStyle(s.jobsDone() >= r.minJobs(level + 1) ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+                        r.experience(level + 1)).withStyle(s.experience() >= r.experience(level + 1) ? ChatFormatting.GREEN : ChatFormatting.GOLD));
             }
             tooltip = lines;
         }

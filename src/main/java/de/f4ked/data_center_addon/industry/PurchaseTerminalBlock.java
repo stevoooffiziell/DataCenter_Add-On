@@ -2,6 +2,7 @@ package de.f4ked.data_center_addon.industry;
 
 import com.example.datacenter.api.DataCenterApi;
 import com.mojang.serialization.MapCodec;
+import de.f4ked.data_center_addon.progression.Unlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -88,6 +89,9 @@ public class PurchaseTerminalBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (Unlocks.denied(player, Unlocks.Feature.INDUSTRY)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof PurchaseTerminalBlockEntity be) {
             if (!be.mayUse(serverLevel, player)) {

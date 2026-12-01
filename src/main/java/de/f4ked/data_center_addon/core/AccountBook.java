@@ -22,6 +22,8 @@ public final class AccountBook extends SavedData {
     final Map<UUID, Account> accounts = new HashMap<>();
     /** Whether the world had a 1.x company save when 2.0 first ran, which was not carried over. */
     boolean had1x;
+    /** The last in-world day (epoch day) the daily step ran for; -1 before the first. */
+    long lastDay = -1;
 
     static AccountBook get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(
@@ -31,6 +33,7 @@ public final class AccountBook extends SavedData {
     private static AccountBook load(CompoundTag tag, HolderLookup.Provider registries) {
         AccountBook book = new AccountBook();
         book.had1x = tag.getBoolean("had1x");
+        book.lastDay = tag.contains("lastDay") ? tag.getLong("lastDay") : -1;
         // a newer format than this code knows is read as far as it goes; older ones convert here
         CompoundTag accounts = tag.getCompound("accounts");
         for (String key : accounts.getAllKeys()) {
@@ -47,6 +50,7 @@ public final class AccountBook extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("format", FORMAT);
         tag.putBoolean("had1x", had1x);
+        tag.putLong("lastDay", lastDay);
         CompoundTag accounts = new CompoundTag();
         this.accounts.forEach((id, account) -> accounts.put(id.toString(), account.save()));
         tag.put("accounts", accounts);

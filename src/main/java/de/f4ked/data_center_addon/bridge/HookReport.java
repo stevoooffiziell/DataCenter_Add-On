@@ -1,14 +1,14 @@
 package de.f4ked.data_center_addon.bridge;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.logging.LogUtils;
 import de.f4ked.data_center_addon.Data_center_addon;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import org.slf4j.Logger;
 
@@ -18,8 +18,8 @@ import java.util.Map;
 
 /**
  * Reports the add-on's hooks into Data Center ({@link HookCheck}): once in the log when a server starts, and
- * on request with {@code /dca hooks}. A missing hook means Data Center changed that method; the feature
- * behind it is off until the add-on is updated. Mixins whose target class has not been loaded yet are not
+ * on request with {@code /dca hooks} ({@link de.f4ked.data_center_addon.core.AddonCommands}). A missing hook
+ * means Data Center changed that method; the feature behind it is off until the add-on is updated. Mixins whose target class has not been loaded yet are not
  * counted.
  */
 @EventBusSubscriber(modid = Data_center_addon.MODID)
@@ -71,20 +71,15 @@ public final class HookReport {
         }
     }
 
-    @SubscribeEvent
-    static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("dca")
-                .requires(source -> source.hasPermission(2))
-                .then(Commands.literal("hooks").executes(context -> {
-                    int[] counts = counts();
-                    List<String> problems = problems();
-                    context.getSource().sendSuccess(() -> Component.translatable("data_center_addon.hooks.summary",
-                                    counts[0], counts[1])
-                            .withStyle(problems.isEmpty() ? ChatFormatting.GREEN : ChatFormatting.GOLD), false);
-                    for (String problem : problems) {
-                        context.getSource().sendSuccess(() -> Component.literal("  " + problem).withStyle(ChatFormatting.RED), false);
-                    }
-                    return Command.SINGLE_SUCCESS;
-                })));
+    /** {@code /dca hooks}: the same in chat. */
+    public static int command(CommandContext<CommandSourceStack> context) {
+        int[] counts = counts();
+        List<String> problems = problems();
+        context.getSource().sendSuccess(() -> Component.translatable("data_center_addon.hooks.summary", counts[0], counts[1])
+                .withStyle(problems.isEmpty() ? ChatFormatting.GREEN : ChatFormatting.GOLD), false);
+        for (String problem : problems) {
+            context.getSource().sendSuccess(() -> Component.literal("  " + problem).withStyle(ChatFormatting.RED), false);
+        }
+        return Command.SINGLE_SUCCESS;
     }
 }

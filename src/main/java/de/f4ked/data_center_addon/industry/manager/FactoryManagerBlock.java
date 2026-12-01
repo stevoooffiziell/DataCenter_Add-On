@@ -3,6 +3,7 @@ package de.f4ked.data_center_addon.industry.manager;
 import de.f4ked.data_center_addon.industry.IndustryPayloads;
 
 import com.mojang.serialization.MapCodec;
+import de.f4ked.data_center_addon.progression.Unlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -58,6 +59,9 @@ public class FactoryManagerBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (Unlocks.denied(player, Unlocks.Feature.FULL_INDUSTRY)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
             serverPlayer.openMenu(new SimpleMenuProvider(
                     (id, inventory, p) -> new FactoryManagerMenu(id, inventory, pos),

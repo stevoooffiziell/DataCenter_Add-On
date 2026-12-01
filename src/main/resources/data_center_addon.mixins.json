@@ -28,7 +28,9 @@
     "IncidentsMixin",
     "ReliabilityMixin",
     "RackThermalSimulationMixin",
-    "AsicMinerBlockEntityMixin"
+    "AsicMinerBlockEntityMixin",
+    "MachineBlockEntityMixin",
+    "UpsBlockEntityMixin"
   ],
   "client": [
     "AbstractContainerScreenAccessor",

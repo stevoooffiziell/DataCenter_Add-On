@@ -6,6 +6,7 @@ import com.example.datacenter.shop.ShopCategory;
 import com.example.datacenter.shop.ShopEntry;
 import com.example.datacenter.shop.ShopPricing;
 import de.f4ked.data_center_addon.Config;
+import de.f4ked.data_center_addon.progression.Research;
 import de.f4ked.data_center_addon.industry.Product;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
@@ -85,9 +86,15 @@ public final class HardwarePlan {
 
     /** The plan for the entry on that date and level (Shop price with depreciation and scarcity). */
     public static Plan plan(ShopEntry entry, Level level, LocalDate date) {
+        return plan(entry, level, date, 0);
+    }
+
+    /** With {@code efficiency} levels of the Material Efficiency research: 10 % fewer components each. */
+    public static Plan plan(ShopEntry entry, Level level, LocalDate date, int efficiency) {
         Group group = Group.of(entry.category());
         long price = ShopPricing.currentPriceUsdCents(entry, level);
-        double target = price * 0.5 * Config.hardwareCost();
+        double target = price * 0.5 * Config.hardwareCost()
+                * Math.max(0.1, 2 - Research.MATERIAL_EFFICIENCY.factor(efficiency));
         int[] counts = new int[INPUTS.length];
         long material = 0;
         for (int i = 0; i < INPUTS.length; i++) {
