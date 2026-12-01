@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** The AI jobs of every account: offers and running jobs. Saved with the world. */
+/** The AI side of every account: job offers and running jobs, own models, research and experience. Saved with the world. */
 public final class AiBook extends SavedData {
     private static final String NAME = "data_center_addon_ai";
 
@@ -31,9 +31,119 @@ public final class AiBook extends SavedData {
     static final class Account {
         final List<Job> offers = new ArrayList<>();
         final List<Job> active = new ArrayList<>();
+        final List<Model> models = new ArrayList<>();
+        /** Research levels by {@link AiResearch} ordinal. */
+        final int[] research = new int[AiResearch.values().length];
         int nextId = 1;
+        int nextModelId = 1;
+        /** AI jobs finished: the account's AI experience, which research needs. */
+        int jobsDone;
         /** Last epoch day settled; -1 before the first. */
         long lastDay = -1;
+
+        int research(AiResearch r) {
+            return research[r.ordinal()];
+        }
+
+        /** The model in training, or null. */
+        Model training() {
+            for (Model m : models) {
+                if (!m.done) {
+                    return m;
+                }
+            }
+            return null;
+        }
+    }
+
+    /**
+     * An own model: first it trains on the compute left over by the jobs, then it is sold as an API that needs
+     * a steady rate of compute and pays every day for the share of the day it was served.
+     */
+    static final class Model {
+        final int id;
+        final AiModelSize size;
+        /** The era it was trained in; it loses value with every newer one. */
+        final AiJobKind.Era era;
+        /** Compute ticks the training needs in all, and compute per tick it takes at most. */
+        final double need;
+        final double rate;
+        /** Training data wanted, in GB. */
+        final double dataGb;
+        double progress;
+        /** Sum of the data share over the training ticks, and those ticks: the quality comes from the average. */
+        double dataSum;
+        long dataTicks;
+        boolean done;
+        /** Set when the training is done: quality 0..1, compute per tick the API needs, pay per full day. */
+        float quality;
+        double serveNeed;
+        long payCents;
+        long finishedDay;
+        long earnedCents;
+        /** Today's samples of the API being served (the share of compute it got). */
+        int samples;
+        double servedSum;
+        /** Share of the last measured day the API was served; a skipped day is paid like it. */
+        float share = 1;
+        /** Compute per tick it got in the last tick, for the screen. Not saved. */
+        long lastCompute;
+
+        Model(int id, AiModelSize size, AiJobKind.Era era, double need, double rate, double dataGb) {
+            this.id = id;
+            this.size = size;
+            this.era = era;
+            this.need = need;
+            this.rate = rate;
+            this.dataGb = dataGb;
+        }
+
+        double dataShare() {
+            return dataTicks == 0 ? 0 : dataSum / dataTicks;
+        }
+
+        CompoundTag save() {
+            CompoundTag tag = new CompoundTag();
+            tag.putInt("id", id);
+            tag.putInt("size", size.ordinal());
+            tag.putInt("era", era.ordinal());
+            tag.putDouble("need", need);
+            tag.putDouble("rate", rate);
+            tag.putDouble("data", dataGb);
+            tag.putDouble("progress", progress);
+            tag.putDouble("dataSum", dataSum);
+            tag.putLong("dataTicks", dataTicks);
+            tag.putBoolean("done", done);
+            tag.putFloat("quality", quality);
+            tag.putDouble("serve", serveNeed);
+            tag.putLong("pay", payCents);
+            tag.putLong("finished", finishedDay);
+            tag.putLong("earned", earnedCents);
+            tag.putInt("samples", samples);
+            tag.putDouble("served", servedSum);
+            tag.putFloat("share", share);
+            return tag;
+        }
+
+        static Model load(CompoundTag tag) {
+            AiJobKind.Era[] eras = AiJobKind.Era.values();
+            Model m = new Model(tag.getInt("id"), AiModelSize.of(tag.getInt("size")),
+                    eras[Math.max(0, Math.min(eras.length - 1, tag.getInt("era")))],
+                    tag.getDouble("need"), tag.getDouble("rate"), tag.getDouble("data"));
+            m.progress = tag.getDouble("progress");
+            m.dataSum = tag.getDouble("dataSum");
+            m.dataTicks = tag.getLong("dataTicks");
+            m.done = tag.getBoolean("done");
+            m.quality = tag.getFloat("quality");
+            m.serveNeed = tag.getDouble("serve");
+            m.payCents = tag.getLong("pay");
+            m.finishedDay = tag.getLong("finished");
+            m.earnedCents = tag.getLong("earned");
+            m.samples = tag.getInt("samples");
+            m.servedSum = tag.getDouble("served");
+            m.share = tag.contains("share") ? tag.getFloat("share") : 1;
+            return m;
+        }
     }
 
     static final class Job {
@@ -122,6 +232,13 @@ public final class AiBook extends SavedData {
             Account account = new Account();
             account.nextId = Math.max(1, a.getInt("nextId"));
             account.lastDay = a.contains("lastDay") ? a.getLong("lastDay") : -1;
+            account.nextModelId = Math.max(1, a.getInt("nextModelId"));
+            account.jobsDone = a.getInt("jobsDone");
+            int[] research = a.getIntArray("research");
+            System.arraycopy(research, 0, account.research, 0, Math.min(research.length, account.research.length));
+            for (Tag o : a.getList("models", Tag.TAG_COMPOUND)) {
+                account.models.add(Model.load((CompoundTag) o));
+            }
             for (Tag o : a.getList("offers", Tag.TAG_COMPOUND)) {
                 account.offers.add(Job.load((CompoundTag) o));
             }
@@ -141,6 +258,12 @@ public final class AiBook extends SavedData {
             a.putUUID("id", id);
             a.putInt("nextId", account.nextId);
             a.putLong("lastDay", account.lastDay);
+            a.putInt("nextModelId", account.nextModelId);
+            a.putInt("jobsDone", account.jobsDone);
+            a.putIntArray("research", account.research);
+            ListTag models = new ListTag();
+            account.models.forEach(m -> models.add(m.save()));
+            a.put("models", models);
             ListTag offers = new ListTag();
             account.offers.forEach(j -> offers.add(j.save()));
             a.put("offers", offers);

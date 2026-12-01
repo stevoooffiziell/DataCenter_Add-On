@@ -1,0 +1,247 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "dca_guide_ai"
+	group: "51C4EDBC1DD75764"
+	icon: {
+		id: "data_center_addon:ai_manager"
+	}
+	id: "3CD4600830DEE6AB"
+	images: [ ]
+	order_index: 4
+	quest_links: [ ]
+	quests: [
+		{
+			icon: {
+				id: "datacenter:ai_rack"
+			}
+			id: "412749F184F92459"
+			rewards: [
+				{
+					id: "33EAF8CBBBB4128A"
+					item: {
+						components: {
+							"datacenter:payment_cents": 50000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "hexagon"
+			size: 1.5d
+			tasks: [
+				{
+					consume_items: false
+					id: "71B9D566D4982627"
+					item: {
+						count: 1
+						id: "datacenter:ai_rack"
+					}
+					type: "item"
+				}
+			]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["412749F184F92459"]
+			icon: {
+				components: {
+					"datacenter:part_id": "data_center_addon:synapse_s1"
+				}
+				count: 1
+				id: "datacenter:part"
+			}
+			id: "48E8418EE2172654"
+			rewards: [
+				{
+					id: "5010CBB3F3D3FEAA"
+					item: {
+						components: {
+							"datacenter:payment_cents": 20000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					consume_items: false
+					id: "5A27751D04A37049"
+					item: {
+						components: {
+							"datacenter:part_id": "data_center_addon:synapse_s1"
+						}
+						count: 1
+						id: "datacenter:part"
+					}
+					type: "item"
+					match_components: "fuzzy"
+				}
+			]
+			x: 1.75d
+			y: 1.25d
+		}
+		{
+			dependencies: ["48E8418EE2172654"]
+			icon: {
+				id: "data_center_addon:ai_manager"
+			}
+			id: "5B5636A0BA8626E7"
+			rewards: [
+				{
+					id: "29115631DE5C01AD"
+					item: {
+						components: {
+							"datacenter:payment_cents": 100000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					consume_items: false
+					id: "31BABF6A10A5598F"
+					item: {
+						count: 1
+						id: "data_center_addon:ai_manager"
+					}
+					type: "item"
+				}
+			]
+			x: 3.5d
+			y: 0.0d
+		}
+		{
+			dependencies: ["5B5636A0BA8626E7"]
+			icon: {
+				id: "minecraft:writable_book"
+			}
+			id: "2FB33FE0AF565F68"
+			rewards: [
+				{
+					id: "36842BD222F5D379"
+					item: {
+						components: {
+							"datacenter:payment_cents": 20000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					id: "4681D08094B9930C"
+					type: "checkmark"
+				}
+			]
+			x: 5.25d
+			y: 1.25d
+		}
+		{
+			dependencies: ["2FB33FE0AF565F68"]
+			icon: {
+				id: "minecraft:iron_block"
+			}
+			id: "40D9F9A137F7C06D"
+			rewards: [
+				{
+					id: "5DDCD9DA8A0DEE3E"
+					item: {
+						components: {
+							"datacenter:payment_cents": 20000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					id: "42223BE13C4C5CC6"
+					type: "checkmark"
+				}
+			]
+			x: 7.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["40D9F9A137F7C06D"]
+			icon: {
+				id: "minecraft:knowledge_book"
+			}
+			id: "48B44B552411FBBE"
+			rewards: [
+				{
+					id: "73F650A17937954D"
+					item: {
+						components: {
+							"datacenter:payment_cents": 30000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					id: "3120335FD398FB9F"
+					type: "checkmark"
+				}
+			]
+			x: 8.75d
+			y: 1.25d
+		}
+		{
+			dependencies: ["48B44B552411FBBE"]
+			icon: {
+				id: "minecraft:enchanted_book"
+			}
+			id: "3A960728FC8B20D8"
+			rewards: [
+				{
+					id: "40B051C52FF0D362"
+					item: {
+						components: {
+							"datacenter:payment_cents": 30000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					id: "5F168FB8C13925EA"
+					type: "checkmark"
+				}
+			]
+			x: 10.5d
+			y: 0.0d
+		}
+	]
+}

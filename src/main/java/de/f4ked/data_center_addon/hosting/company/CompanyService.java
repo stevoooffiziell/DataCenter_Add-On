@@ -285,6 +285,16 @@ public final class CompanyService {
         book.setDirty();
     }
 
+    /** An AI job of this many accelerator cards was finished: experience. */
+    public static void aiJobCompleted(ServerLevel level, UUID id, int cards) {
+        if (!Config.companyProgression()) {
+            return;
+        }
+        CompanyBook book = CompanyBook.get(level.getServer());
+        addXp(level, id, book.account(id), 4 + 2 * Math.sqrt(cards));
+        book.setDirty();
+    }
+
     /** A milestone was reached: experience. */
     public static void milestone(ServerLevel level, UUID id, int renown) {
         if (!Config.companyProgression()) {

@@ -17,6 +17,7 @@
     "NetNodeAccessor",
     "NewsEventsMixin",
     "PrebuiltServersMixin",
+    "RackBlockEntityMixin",
     "ShopCatalogMixin",
     "ShopCategoryMixin",
     "ShopEntryMixin",

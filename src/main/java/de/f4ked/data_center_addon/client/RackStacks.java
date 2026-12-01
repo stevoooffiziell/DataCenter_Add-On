@@ -1,6 +1,7 @@
 package de.f4ked.data_center_addon.client;
 
 import de.f4ked.data_center_addon.Data_center_addon;
+import de.f4ked.data_center_addon.block.RackStack;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
@@ -10,7 +11,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -40,9 +40,7 @@ import java.util.Map;
  */
 @EventBusSubscriber(modid = Data_center_addon.MODID, value = Dist.CLIENT)
 public final class RackStacks {
-    static final int MAX_HEIGHT = 3;
-    /** How far down a stack is followed to find where its cabinets begin. */
-    private static final int MAX_SEARCH = 48;
+    static final int MAX_HEIGHT = RackStack.MAX_HEIGHT;
     private static final List<String> RACKS = List.of("rack", "hosting_rack", "ai_rack");
     private static final ModelProperty<Segment> SEGMENT = new ModelProperty<>();
     private static final Direction[] SIDES = {null, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH,
@@ -116,29 +114,11 @@ public final class RackStacks {
 
     /** Which block of its cabinet the rack at {@code pos} is. */
     static Segment segment(BlockAndTintGetter level, BlockPos pos, BlockState state) {
-        if (!state.hasProperty(HorizontalDirectionalBlock.FACING)) {
+        RackStack.Place place = RackStack.place(level, pos, state);
+        if (place.height() == 1) {
             return Segment.SINGLE;
         }
-        int below = 0;
-        while (below < MAX_SEARCH && same(level, pos.below(below + 1), state)) {
-            below++;
-        }
-        int index = below % MAX_HEIGHT;
-        int above = 0;
-        while (index + above < MAX_HEIGHT - 1 && same(level, pos.above(above + 1), state)) {
-            above++;
-        }
-        int height = index + 1 + above;
-        if (height == 1) {
-            return Segment.SINGLE;
-        }
-        return index == 0 ? Segment.BOTTOM : index == height - 1 ? Segment.TOP : Segment.MIDDLE;
-    }
-
-    private static boolean same(BlockAndTintGetter level, BlockPos pos, BlockState state) {
-        BlockState other = level.getBlockState(pos);
-        return other.getBlock() == state.getBlock()
-                && other.getValue(HorizontalDirectionalBlock.FACING) == state.getValue(HorizontalDirectionalBlock.FACING);
+        return place.index() == 0 ? Segment.BOTTOM : place.index() == place.height() - 1 ? Segment.TOP : Segment.MIDDLE;
     }
 
     private static final class StackedRackModel extends BakedModelWrapper<BakedModel> {

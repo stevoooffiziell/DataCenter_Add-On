@@ -531,6 +531,63 @@ GUIDE = [
          ['Das &fPowered Server Room Panel&r dichtet einen Serverraum ab wie jeder Wandblock und leitet &fFE&r direkt hindurch.',
           'Setze es in die Wand und schließe auf jeder Seite ein Kabel oder eine Batterie an.']),
     ]),
+    ('ai', f'{NS}:ai_manager', 'AI', '5 · AI', [
+        ('rack', 'datacenter:ai_rack', ('datacenter:ai_rack', 1, None), 50000, 'AI Racks', 'AI-Racks',
+         ['An &fAI Rack&r runs servers with graphics cards or accelerators. Every graphics card in it counts as an &faccelerator&r.',
+          '',
+          'AI starts with the world: the first jobs are classic machine learning, and the cards grow with the years.'],
+         ['Ein &fAI-Rack&r betreibt Server mit Grafikkarten oder Beschleunigern. Jede Grafikkarte darin zählt als &fBeschleuniger&r.',
+          '',
+          'AI beginnt mit der Welt: Die ersten Aufträge sind klassisches maschinelles Lernen, und die Karten wachsen mit den Jahren.']),
+        ('synapse', 'datacenter:part', ('part', 'synapse_s1'), 20000, 'Synapse neural cards', 'Synapse-Neuralkarten',
+         ['The fictional &fSynapse&r cards (S1 from 1998 to S5 in 2006) are in the &fAccelerators&r tab.',
+          'They make AI Racks useful before real graphics cards arrive, and stay the frugal choice later.'],
+         ['Die fiktiven &fSynapse&r-Karten (S1 ab 1998 bis S5 im Jahr 2006) liegen im Reiter &fAccelerators&r.',
+          'Sie machen AI-Racks nützlich, bevor echte Grafikkarten kommen, und bleiben später die sparsame Wahl.']),
+        ('manager', f'{NS}:ai_manager', (f'{NS}:ai_manager', 1, None), 100000, 'The AI Manager', 'Der AI Manager',
+         ['The &fAI Manager&r takes jobs from AI customers. Cable it to your AI Racks: it takes their accelerator compute as far as its jobs want it.',
+          '',
+          'It is in the Shop under &fInfrastructure&r, or crafted like the Hosting Manager with quartz instead of the comparator.'],
+         ['Der &fAI Manager&r nimmt Aufträge von AI-Kunden an. Verkable ihn mit deinen AI-Racks: Er nimmt sich ihre Beschleuniger-Leistung, so weit seine Aufträge sie brauchen.',
+          '',
+          'Er liegt im Shop unter &fInfrastructure&r oder wird wie der Hosting Manager gecraftet, mit Quarz statt Komparator.']),
+        ('jobs', 'minecraft:writable_book', C, 20000, 'AI jobs', 'AI-Aufträge',
+         ['&fTraining&r jobs need a fixed amount of compute by a deadline and pay at the end.',
+          '&fInference&r jobs need a steady rate every day and pay daily; missed days make &cstrikes&r.',
+          '',
+          'Jobs are sized in &fcards of the day&r, so they grow with the hardware. Finished jobs bring &arenown&r, company XP and &dAI experience&r.'],
+         ['&fTraining&r-Aufträge brauchen eine feste Rechenmenge bis zu einer Frist und zahlen am Ende.',
+          '&fInferenz&r-Aufträge brauchen jeden Tag gleichmäßig Leistung und zahlen täglich; verpasste Tage bringen &cVerwarnungen&r.',
+          '',
+          'Aufträge werden in &fKarten des Tages&r bemessen und wachsen so mit der Hardware. Erledigte Aufträge bringen &aBekanntheit&r, Firmen-EP und &dAI-Erfahrung&r.']),
+        ('pods', 'minecraft:iron_block', C, 20000, 'AI Pods', 'AI Pods',
+         ['Stack &fthree AI Racks&r with the same facing: they become one cabinet, an &fAI Pod&r, and each puts out &b10 % more&r accelerator compute.',
+          '',
+          'Jade shows on every AI Rack whether it is part of a pod.'],
+         ['Staple &fdrei AI-Racks&r mit gleicher Ausrichtung: Sie werden ein Schrank, ein &fAI Pod&r, und jedes liefert &b10 % mehr&r Beschleuniger-Leistung.',
+          '',
+          'Jade zeigt an jedem AI-Rack, ob es zu einem Pod gehört.']),
+        ('models', 'minecraft:knowledge_book', C, 30000, 'Own models', 'Eigene Modelle',
+         ['In the &fOwn models&r tab you train your own model on the compute the jobs leave over.',
+          'It also wants &ftraining data&r: storage in the servers of your AI Racks. The more of it is there while it trains, the better the model.',
+          '',
+          'A finished model is sold as an &fAPI&r: it needs a steady rate of compute and pays every day. It loses value with every new era of AI.'],
+         ['Im Reiter &fEigene Modelle&r trainierst du ein eigenes Modell mit der Leistung, die die Aufträge übrig lassen.',
+          'Es will auch &fTrainingsdaten&r: Speicher in den Servern deiner AI-Racks. Je mehr davon beim Training da ist, desto besser wird das Modell.',
+          '',
+          'Ein fertiges Modell wird als &fAPI&r verkauft: Es braucht gleichmäßig Leistung und zahlt jeden Tag. Mit jeder neuen AI-Epoche verliert es an Wert.']),
+        ('research', 'minecraft:enchanted_book', C, 30000, 'AI research', 'AI-Forschung',
+         ['The &fResearch&r tab turns AI experience and money into lasting upgrades:',
+          '&e• &fJob slots&r and a &fsales team&r for more jobs and offers,',
+          '&e• &foptimised kernels&r for more compute,',
+          '&e• &fnegotiation&r for better pay,',
+          '&e• &fmodel sizes&r and a &fdata pipeline&r for bigger own models on less data.'],
+         ['Der Reiter &fForschung&r macht aus AI-Erfahrung und Geld dauerhafte Verbesserungen:',
+          '&e• &fAuftragsplätze&r und &fVertrieb&r für mehr Aufträge und Angebote,',
+          '&e• &foptimierte Kernel&r für mehr Leistung,',
+          '&e• &fVerhandlung&r für bessere Bezahlung,',
+          '&e• &fModellgrößen&r und eine &fDatenpipeline&r für größere eigene Modelle mit weniger Daten.']),
+    ]),
 ]
 
 DECADES = [('1990s', '1990er', 1991, 1999), ('2000s', '2000er', 2000, 2009), ('2010s', '2010er', 2010, 2019), ('2020s', '2020er', 2020, 2029)]
@@ -580,6 +637,9 @@ def build():
             q['size'] = 1.5 if i == 0 else 1.0
             if task == C:
                 q['tasks'] = [{'id': qid(full + ':task'), 'type': 'checkmark'}]
+            elif task[0] == 'part':
+                q['tasks'] = [item_task(full, None, 1, None, part=task[1])]
+                q['icon'] = part_stack(task[1])
             else:
                 item, count, match = task
                 q['tasks'] = [item_task(full, item, count, match)]

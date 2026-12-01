@@ -24,6 +24,7 @@ import java.util.UUID;
  *   <li>customer reviews, good or bad ({@link Reviews}),</li>
  *   <li>advertising ({@link Campaigns}),</li>
  *   <li>a month with an uptime of 99.9 % ({@link Sla}),</li>
+ *   <li>finished AI jobs and own models ({@code AiService}),</li>
  * </ul>
  * and fall through failed or cancelled orders and bad reviews. Without anything new for
  * {@link #FORGET_AFTER_DAYS} days it is slowly forgotten ({@link #FORGET_PER_MONTH} a month).
@@ -45,7 +46,9 @@ public final class Renown {
 
     /** Where renown comes from; the name gives {@code data_center_addon.reputation.source.<name>}. */
     public enum Source {
-        ORDERS, CUSTOMERS, MILESTONES, QUICK_FIX, CERTIFICATION, REVIEWS, ADVERTISING, SLA, PENALTIES, FORGETTING;
+        ORDERS, CUSTOMERS, MILESTONES, QUICK_FIX, CERTIFICATION, REVIEWS, ADVERTISING, SLA, PENALTIES, FORGETTING,
+        /** Finished AI jobs and own models (added in 1.17.1, so it comes last). */
+        AI;
 
         public String key() {
             return "data_center_addon.reputation.source." + name().toLowerCase(Locale.ROOT);

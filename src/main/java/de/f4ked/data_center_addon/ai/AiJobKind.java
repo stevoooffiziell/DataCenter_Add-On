@@ -47,6 +47,11 @@ public enum AiJobKind {
             return "data_center_addon.ai.era." + name().toLowerCase(Locale.ROOT);
         }
 
+        /** The kind of own model trained in this era, e.g. "language model". */
+        public String modelKey() {
+            return "data_center_addon.ai.model.kind." + name().toLowerCase(Locale.ROOT);
+        }
+
         /** The era of a date. */
         public static Era of(LocalDate date) {
             Era era = CLASSIC;
