@@ -45,6 +45,7 @@ public final class Config {
     private static final ModConfigSpec.BooleanValue SWITCHES_NEED_POWER;
     private static final ModConfigSpec.BooleanValue CABLE_REACH_LIMITS;
     private static final ModConfigSpec.BooleanValue INSTALL_QUESTS;
+    private static final ModConfigSpec.EnumValue<Difficulty> DIFFICULTY;
     private static final ModConfigSpec.DoubleValue START_BONUS;
     private static final ModConfigSpec.EnumValue<StartBonusMode> START_BONUS_MODE;
     private static final ModConfigSpec.IntValue START_BONUS_DAYS;
@@ -103,6 +104,18 @@ public final class Config {
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+
+        builder.comment("Game mode: how much goes wrong on its own.").push("difficulty");
+        DIFFICULTY = builder
+                .comment("RELAXED: nothing breaks or crashes by itself - no part failures or wear, no crashes from heat,",
+                        "no random incidents (grid outages, DDoS, seized fans, coolant leaks, tripped power supplies,",
+                        "software crashes). Heat still throttles, and missing power is still downtime.",
+                        "STANDARD: only what you cause yourself - machines that run too hot crash, and parts wear out",
+                        "over the years (faster when hot). No random incidents and no sudden failures.",
+                        "REALISTIC: Data Center as its own config sets it (features.incidents and so on).",
+                        "Can be changed at any time; the server's setting counts.")
+                .defineEnum("mode", Difficulty.RELAXED);
+        builder.pop();
 
         builder.comment("Real computer parts added by this add-on.").push("parts");
         HIDE_ORIGINAL_PARTS = builder
@@ -427,6 +440,10 @@ public final class Config {
 
     public static boolean cableReachLimits() {
         return !SPEC.isLoaded() || CABLE_REACH_LIMITS.get();
+    }
+
+    public static Difficulty difficulty() {
+        return SPEC.isLoaded() ? DIFFICULTY.get() : Difficulty.RELAXED;
     }
 
     public static boolean installQuests() {

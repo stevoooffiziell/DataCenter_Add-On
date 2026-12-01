@@ -26,7 +26,11 @@
     "ShopPricingMixin",
     "HostingModeRatesMixin",
     "OperatingSystemMixin",
-    "StarterKitMixin"
+    "StarterKitMixin",
+    "IncidentsMixin",
+    "ReliabilityMixin",
+    "RackThermalSimulationMixin",
+    "AsicMinerBlockEntityMixin"
   ],
   "client": [
     "AbstractContainerScreenAccessor",
