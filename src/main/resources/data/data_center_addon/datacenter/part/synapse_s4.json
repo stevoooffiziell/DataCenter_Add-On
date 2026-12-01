@@ -1,0 +1,16 @@
+{
+  "type": "processor",
+  "name": "Synapse S4 Neural Card",
+  "stats": {
+    "kind": "GPU",
+    "compute": 120,
+    "power": 30,
+    "sha256": 0,
+    "ethash": 0
+  },
+  "shop": {
+    "category": "GPU_DATACENTER",
+    "price": 219900,
+    "date": "2004-09-13"
+  }
+}

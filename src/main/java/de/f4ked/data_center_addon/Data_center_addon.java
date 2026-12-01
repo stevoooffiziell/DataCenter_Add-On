@@ -71,6 +71,7 @@ public class Data_center_addon {
     public Data_center_addon(IEventBus modEventBus, ModContainer modContainer) {
         NetworkContent.register(modEventBus);
         HostingContent.register(modEventBus);
+        de.f4ked.data_center_addon.ai.AiContent.register(modEventBus);
         de.f4ked.data_center_addon.shop.ShopExtras.register();
         if (net.neoforged.fml.ModList.get().isLoaded("mekanismgenerators")) {
             de.f4ked.data_center_addon.compat.mekanism.WindUpgrades.register(modEventBus);

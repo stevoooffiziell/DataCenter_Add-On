@@ -1,0 +1,16 @@
+{
+  "type": "processor",
+  "name": "Synapse S5 Neural Card",
+  "stats": {
+    "kind": "GPU",
+    "compute": 350,
+    "power": 60,
+    "sha256": 0,
+    "ethash": 0
+  },
+  "shop": {
+    "category": "GPU_DATACENTER",
+    "price": 299900,
+    "date": "2006-03-20"
+  }
+}

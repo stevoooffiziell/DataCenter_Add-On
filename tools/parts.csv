@@ -350,6 +350,13 @@ amd_radeon_rx_9070_xt;;;;;amp_meridian_rx_9070_xt;;AMD Radeon RX 9070 XT;
 amd_radeon_rx_9070;;;;;amp_meridian_rx_9070;;AMD Radeon RX 9070;
 amd_radeon_rx_9060_xt;;;;;amp_meridian_rx_9060_xt;;AMD Radeon RX 9060 XT 16GB;
 # ---------------------------------------------------------------- Data center GPUs (no official list prices: launch prices as reported)
+# ---------------------------------------------------------------- Synapse neural cards (fictional)
+# AI accelerators before real graphics cards could do the job: the only ones until 2001, later the frugal choice.
+synapse_s1;GPU_DATACENTER;processor;1998-09-14;899;invidia_tensor_c870;;Synapse S1 Neural Card;kind=GPU,compute=3,power=12,sha256=0,ethash=0
+synapse_s2;GPU_DATACENTER;processor;2000-05-08;1199;invidia_tensor_c870;;Synapse S2 Neural Card;kind=GPU,compute=10,power=20,sha256=0,ethash=0
+synapse_s3;GPU_DATACENTER;processor;2002-10-21;1599;invidia_tensor_c870;;Synapse S3 Neural Card;kind=GPU,compute=25,power=15,sha256=0,ethash=0
+synapse_s4;GPU_DATACENTER;processor;2004-09-13;2199;invidia_tensor_c870;;Synapse S4 Neural Card;kind=GPU,compute=120,power=30,sha256=0,ethash=0
+synapse_s5;GPU_DATACENTER;processor;2006-03-20;2999;invidia_tensor_c870;;Synapse S5 Neural Card;kind=GPU,compute=350,power=60,sha256=0,ethash=0
 nvidia_tesla_c870;;;;;invidia_tensor_c870;;NVIDIA Tesla C870;
 nvidia_tesla_c1060;GPU_DATACENTER;processor;2008-06-16;1699;;invidia_tensor_c870;NVIDIA Tesla C1060;kind=GPU,compute=1078,power=188,sha256=80800000,ethash=0,stability=0.03,memBandwidth=1.01
 nvidia_tesla_k20x;;;;;invidia_tensor_k20x;;NVIDIA Tesla K20X;

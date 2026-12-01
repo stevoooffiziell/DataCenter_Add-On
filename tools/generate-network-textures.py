@@ -38,6 +38,8 @@ SWITCH_FRONTS = {
     'switch_spectrum_front': ('switch_backbone_front', 0.30),
     # the Hosting Manager: Data Center's mining dashboard with a green screen
     'hosting_manager_screen': ('mining_dashboard_screen', 0.36),
+    # the AI Manager: the same dashboard with a violet screen
+    'ai_manager_screen': ('mining_dashboard_screen', 0.78),
 }
 
 

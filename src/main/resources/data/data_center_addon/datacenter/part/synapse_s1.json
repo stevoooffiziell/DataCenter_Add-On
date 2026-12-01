@@ -1,0 +1,16 @@
+{
+  "type": "processor",
+  "name": "Synapse S1 Neural Card",
+  "stats": {
+    "kind": "GPU",
+    "compute": 3,
+    "power": 12,
+    "sha256": 0,
+    "ethash": 0
+  },
+  "shop": {
+    "category": "GPU_DATACENTER",
+    "price": 89900,
+    "date": "1998-09-14"
+  }
+}

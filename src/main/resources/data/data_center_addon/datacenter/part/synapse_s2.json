@@ -1,0 +1,16 @@
+{
+  "type": "processor",
+  "name": "Synapse S2 Neural Card",
+  "stats": {
+    "kind": "GPU",
+    "compute": 10,
+    "power": 20,
+    "sha256": 0,
+    "ethash": 0
+  },
+  "shop": {
+    "category": "GPU_DATACENTER",
+    "price": 119900,
+    "date": "2000-05-08"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "processor",
+  "name": "Synapse S3 Neural Card",
+  "stats": {
+    "kind": "GPU",
+    "compute": 25,
+    "power": 15,
+    "sha256": 0,
+    "ethash": 0
+  },
+  "shop": {
+    "category": "GPU_DATACENTER",
+    "price": 159900,
+    "date": "2002-10-21"
+  }
+}
