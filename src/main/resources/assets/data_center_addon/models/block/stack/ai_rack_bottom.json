@@ -1,0 +1,11 @@
+{
+  "parent": "data_center_addon:block/stack/bottom",
+  "textures": {
+    "side": "datacenter:block/ai_rack_side",
+    "front": "datacenter:block/ai_rack_front",
+    "back": "datacenter:block/ai_rack_back",
+    "top": "datacenter:block/ai_rack_top",
+    "inner": "datacenter:block/ai_rack_inner",
+    "particle": "datacenter:block/ai_rack_side"
+  }
+}
