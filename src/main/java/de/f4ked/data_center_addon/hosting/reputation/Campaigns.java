@@ -1,5 +1,6 @@
 package de.f4ked.data_center_addon.hosting.reputation;
 
+import de.f4ked.data_center_addon.hosting.GamePace;
 import com.example.datacenter.api.DataCenterApi;
 import com.example.datacenter.wallet.OwnerMessages;
 import de.f4ked.data_center_addon.Config;
@@ -18,10 +19,10 @@ import java.util.UUID;
 /**
  * Advertising: money for renown. Which campaigns exist depends on the era: banners and magazine ads
  * around 2000, search ads from 2001, social media from 2008, video and influencers from 2014; a stand at
- * a trade fair always. Each campaign can be booked once every {@link #COOLDOWN_DAYS} in-game days.
+ * a trade fair always. Each campaign can be booked once every {@link #COOLDOWN_MC_DAYS} Minecraft days.
  */
 public final class Campaigns {
-    static final int COOLDOWN_DAYS = 7;
+    static final double COOLDOWN_MC_DAYS = 1.0;
 
     /** A kind of campaign; the name gives {@code data_center_addon.reputation.campaign.<name>}. */
     public enum Campaign {
@@ -80,7 +81,7 @@ public final class Campaigns {
 
     private static int daysLeft(ReputationBook.Account a, Campaign c, long today) {
         long last = a.campaignDays[c.ordinal()];
-        return last < 0 ? 0 : (int) Math.max(0, last + COOLDOWN_DAYS - today);
+        return last < 0 ? 0 : (int) Math.max(0, last + GamePace.mcDays(COOLDOWN_MC_DAYS) - today);
     }
 
     /** The campaigns that exist today, with their cooldown. */

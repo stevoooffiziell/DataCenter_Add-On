@@ -59,6 +59,8 @@ public final class ContractBook extends SavedData {
         /** Running: days paid so far, days missed, and today's samples. */
         int daysDone;
         int strikes;
+        /** Missed days towards the next strike (several make one at a faster calendar). */
+        int missedDays;
         int samples;
         int samplesMet;
         /** Whether the last measured day was met; days skipped by sleeping end the same way. Not saved. */
@@ -98,6 +100,7 @@ public final class ContractBook extends SavedData {
             tag.putLong("expires", expiresDay);
             tag.putInt("done", daysDone);
             tag.putInt("strikes", strikes);
+            tag.putInt("missed", missedDays);
             tag.putInt("samples", samples);
             tag.putInt("met", samplesMet);
             tag.putBoolean("urgent", urgent);
@@ -120,6 +123,7 @@ public final class ContractBook extends SavedData {
                     tag.getLong("perDay"), tag.getLong("bonus"), tag.getLong("penalty"), tag.getInt("reputation"), tag.getLong("expires"));
             c.daysDone = tag.getInt("done");
             c.strikes = tag.getInt("strikes");
+            c.missedDays = tag.getInt("missed");
             c.samples = tag.getInt("samples");
             c.samplesMet = tag.getInt("met");
             c.urgent = tag.getBoolean("urgent");

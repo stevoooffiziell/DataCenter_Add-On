@@ -1,5 +1,6 @@
 package de.f4ked.data_center_addon.hosting.startup;
 
+import de.f4ked.data_center_addon.hosting.GamePace;
 import de.f4ked.data_center_addon.hosting.reputation.ClassRules;
 
 import com.example.datacenter.api.DataCenterApi;
@@ -52,7 +53,6 @@ import java.util.UUID;
 @EventBusSubscriber(modid = Data_center_addon.MODID)
 public final class StartupService {
     private static final int SAMPLE_TICKS = 20;
-    private static final int MAX_CATCH_UP_DAYS = 60;
 
     /** Racks by owner and the server tick they last reported; not saved. */
     private static final Map<UUID, Map<GlobalPos, Integer>> RACKS = new HashMap<>();
@@ -117,7 +117,7 @@ public final class StartupService {
             if (a.lastDay < 0) {
                 a.lastDay = today;
             } else if (today > a.lastDay) {
-                int days = (int) Math.min(MAX_CATCH_UP_DAYS, today - a.lastDay);
+                int days = (int) Math.min(GamePace.catchUpDays(), today - a.lastDay);
                 for (int i = 0; i < days; i++) {
                     long day = a.lastDay + i + 1;
                     settleDay(level, id, a, day, day == today);

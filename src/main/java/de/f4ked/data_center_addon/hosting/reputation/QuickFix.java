@@ -1,5 +1,6 @@
 package de.f4ked.data_center_addon.hosting.reputation;
 
+import de.f4ked.data_center_addon.hosting.GamePace;
 import com.example.datacenter.mining.MiningEra;
 import com.example.datacenter.wallet.OwnerMessages;
 import net.minecraft.ChatFormatting;
@@ -37,11 +38,14 @@ public final class QuickFix {
         s[1] += hours;
         if (down > 0) {
             // a failure that lasts far too long is no quick fix any more
-            s[0] = Double.isNaN(s[0]) ? 0 : s[0] > MAX_HOURS * 4 ? MAX_HOURS * 4 : s[0] + hours;
+            double cap = MAX_HOURS * 4 * GamePace.factor();
+            s[0] = Double.isNaN(s[0]) ? 0 : s[0] > cap ? cap : s[0] + hours;
         } else if (!Double.isNaN(s[0])) {
             double took = s[0];
             s[0] = Double.NaN;
-            if (earning > 0 && took >= MIN_HOURS && took <= MAX_HOURS && s[1] >= COOLDOWN_DAYS * 24) {
+            // the hours are balanced at 12 days per Minecraft day; at a faster calendar they last as long in real time
+            double f = GamePace.factor();
+            if (earning > 0 && took >= MIN_HOURS * f && took <= MAX_HOURS * f && s[1] >= COOLDOWN_DAYS * 24 * f) {
                 s[1] = 0;
                 Renown.add(level, owner, RENOWN, Renown.Source.QUICK_FIX);
                 OwnerMessages.toOwner(level.getServer(), owner, Component.translatable("data_center_addon.reputation.msg.quick_fix",

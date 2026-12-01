@@ -1,5 +1,6 @@
 package de.f4ked.data_center_addon.hosting.company;
 
+import de.f4ked.data_center_addon.hosting.GamePace;
 import com.example.datacenter.api.DataCenterApi;
 import com.example.datacenter.hosting.HostingCustomers;
 import com.example.datacenter.hosting.HostingProduct;
@@ -58,8 +59,8 @@ public final class CompanyService {
     /** Company level from which large customer projects are offered. */
     public static final int PROJECT_LEVEL = 3;
     private static final int SAMPLE_TICKS = 20;
-    private static final int MAX_CATCH_UP_DAYS = 60;
-    private static final int OFFER_DAYS = 7;
+    /** Minecraft days a large project offer stays open. */
+    private static final double OFFER_MC_DAYS = 1.0;
     /** Days after a project ends before the next offer can come (twice as long after a failure). */
     private static final int PROJECT_COOLDOWN = 5;
     /** Chance per day of a new offer once one may come. */
@@ -372,7 +373,7 @@ public final class CompanyService {
             if (a.lastDay < 0) {
                 a.lastDay = today;
             } else if (today > a.lastDay) {
-                int days = (int) Math.min(MAX_CATCH_UP_DAYS, today - a.lastDay);
+                int days = (int) Math.min(GamePace.catchUpDays(), today - a.lastDay);
                 for (int i = 0; i < days; i++) {
                     settleDay(level, id, a, a.lastDay + i + 1);
                 }
@@ -476,13 +477,13 @@ public final class CompanyService {
         }
         if (a.offer != null && a.offer.expiresDay < day) {
             a.offer = null;
-            a.nextOfferDay = day + 2;
+            a.nextOfferDay = day + GamePace.days(2);
         }
         if (a.offer == null && a.active == null && a.level >= PROJECT_LEVEL && day >= a.nextOfferDay
                 && level.getRandom().nextFloat() < OFFER_CHANCE) {
             a.offer = newProject(level, id, a, day, level.getRandom());
             OwnerMessages.toOwner(level.getServer(), id, Component.translatable("data_center_addon.company.msg.project_offer",
-                    projectName(a.offer).copy().withColor(ContractService.color(a.offer.rarity)), OFFER_DAYS)
+                    projectName(a.offer).copy().withColor(ContractService.color(a.offer.rarity)), GamePace.mcDays(OFFER_MC_DAYS))
                     .withStyle(ChatFormatting.AQUA));
         }
     }
@@ -624,7 +625,7 @@ public final class CompanyService {
         int points = rarity == ContractRarity.LEGENDARY ? 2 : 1;
         int client = ContractService.pickClient(tier.base.ordinal(), null, random);
         return new CompanyBook.Project(a.nextId++, random.nextInt(PROJECT_KINDS), client, rarity, stages, finalCents, renown, xp,
-                points, day + OFFER_DAYS - 1);
+                points, day + GamePace.mcDays(OFFER_MC_DAYS) - 1);
     }
 
     /** Sets the target of the stage that starts now, from the company's figures of today. */

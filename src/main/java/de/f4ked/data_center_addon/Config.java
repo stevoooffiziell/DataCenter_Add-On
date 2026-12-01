@@ -1,5 +1,6 @@
 package de.f4ked.data_center_addon;
 
+import de.f4ked.data_center_addon.hosting.GamePace;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -151,7 +152,8 @@ public final class Config {
                         "REVENUE: the full bonus until the racks have earned startBonusRevenueUsd, then it ends.")
                 .defineEnum("startBonusMode", StartBonusMode.TIME);
         START_BONUS_DAYS = builder
-                .comment("In-game days the TIME start bonus fades out over.")
+                .comment("In-game days the TIME start bonus fades out over, at 12 days per Minecraft day.",
+                        "A faster calendar (Data Center's fictionalDaysPerMcDay) lengthens it, so it lasts as long in real time.")
                 .defineInRange("startBonusDays", 120, 1, 3650);
         START_BONUS_REVENUE = builder
                 .comment("Rack income in dollars until which the REVENUE start bonus runs.")
@@ -163,10 +165,12 @@ public final class Config {
                 .comment("Founding loan in dollars, interest-free, taken once in the Hosting Manager. 0 turns it off.")
                 .defineInRange("foundingLoanUsd", 10_000, 0, 100_000_000);
         FOUNDING_LOAN_GRACE = builder
-                .comment("In-game days after taking the founding loan before the first instalment is due.")
+                .comment("In-game days after taking the founding loan before the first instalment is due, at 12 days per",
+                        "Minecraft day; scaled with the calendar like startBonusDays.")
                 .defineInRange("foundingLoanGraceDays", 30, 0, 3650);
         FOUNDING_LOAN_REPAY = builder
-                .comment("Daily instalments the founding loan is paid back in.")
+                .comment("Daily instalments the founding loan is paid back in, at 12 days per Minecraft day; scaled with the",
+                        "calendar like startBonusDays.")
                 .defineInRange("foundingLoanRepayDays", 60, 1, 3650);
         VETERAN_REPUTATION = builder
                 .comment("An account that already has this much hosting reputation when the add-on first sees it is an",
@@ -467,7 +471,7 @@ public final class Config {
     }
 
     public static int startBonusDays() {
-        return SPEC.isLoaded() ? START_BONUS_DAYS.get() : 120;
+        return GamePace.days(SPEC.isLoaded() ? START_BONUS_DAYS.get() : 120);
     }
 
     public static long startBonusRevenueCents() {
@@ -483,11 +487,12 @@ public final class Config {
     }
 
     public static int foundingLoanGraceDays() {
-        return SPEC.isLoaded() ? FOUNDING_LOAN_GRACE.get() : 30;
+        int days = SPEC.isLoaded() ? FOUNDING_LOAN_GRACE.get() : 30;
+        return days <= 0 ? 0 : GamePace.days(days);
     }
 
     public static int foundingLoanRepayDays() {
-        return SPEC.isLoaded() ? FOUNDING_LOAN_REPAY.get() : 60;
+        return GamePace.days(SPEC.isLoaded() ? FOUNDING_LOAN_REPAY.get() : 60);
     }
 
     public static int veteranReputation() {

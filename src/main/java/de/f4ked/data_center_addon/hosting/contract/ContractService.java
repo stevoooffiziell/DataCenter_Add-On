@@ -12,6 +12,7 @@ import com.example.datacenter.hosting.HostingReputation;
 import com.example.datacenter.wallet.OwnerMessages;
 import de.f4ked.data_center_addon.Config;
 import de.f4ked.data_center_addon.Data_center_addon;
+import de.f4ked.data_center_addon.hosting.GamePace;
 import de.f4ked.data_center_addon.hosting.HostingSnapshot;
 import de.f4ked.data_center_addon.hosting.Money;
 import de.f4ked.data_center_addon.hosting.company.CompanyService;
@@ -40,15 +41,15 @@ import java.util.UUID;
  * number of in-game days.
  * <ul>
  *   <li>Offers appear in the Hosting Manager (up to {@link #maxOffers}, one new per day, each open for
- *       {@link #OFFER_DAYS} days). Every offer has a {@link ContractRarity} (grey Common to orange
+ *       {@link #OFFER_MC_DAYS} Minecraft days, see {@link GamePace}). Every offer has a {@link ContractRarity} (grey Common to orange
  *       Legendary); the better the customer class, the more often rare ones come. Their size, length and pay grow with the customer class the
  *       account's reputation has unlocked. Clients only ask for products the account has free places
  *       of, never for more places than are free; with no free places no offers come, and an offer can
  *       only be accepted while its places are free.</li>
  *   <li>A running contract is checked once a second: are enough places of its product free (capacity
  *       of the account's racks minus their customers, the same figures Data Center's market uses)?
- *       A day counts if they were free {@link #DAY_SHARE} of the time; it is paid. A missed day is a
- *       strike; {@link #MAX_STRIKES} strikes end the contract with a penalty.</li>
+ *       A day counts if they were free {@link #DAY_SHARE} of the time; it is paid. {@link #strikeDays}
+ *       missed days are a strike; {@link #MAX_STRIKES} strikes end the contract with a penalty.</li>
  *   <li>How many contracts can run at once ({@link #maxActive}) and how many offers wait
  *       ({@link #maxOffers}) grows with the customer class the reputation has unlocked.</li>
  *   <li>A contract served to the end pays a bonus and raises the reputation; one that fails or is
@@ -64,13 +65,13 @@ public final class ContractService {
     public static final int BASE_OFFERS = 3;
     static final int CLASSES_PER_OFFER = 4;
     public static final int MAX_STRIKES = 3;
-    static final int OFFER_DAYS = 4;
+    /** Minecraft days an offer stays open, and an emergency order. */
+    static final double OFFER_MC_DAYS = 2.0;
+    static final double URGENT_OFFER_MC_DAYS = 0.25;
     /** Share of a day the places must be free for the day to count, in percent. */
     public static final int DAY_SHARE_PERCENT = 80;
     static final double DAY_SHARE = DAY_SHARE_PERCENT / 100.0;
     private static final int SAMPLE_TICKS = 20;
-    /** Most in-game days settled at once, e.g. after sleeping through the night. */
-    private static final int MAX_CATCH_UP_DAYS = 60;
     /** Share of the product's list price per account and month a contract pays. */
     private static final double PAY_SHARE = 0.4;
 
@@ -90,6 +91,11 @@ public final class ContractService {
     public enum Action { ACCEPT, CANCEL }
 
     private ContractService() {
+    }
+
+    /** Missed days that make one strike: one at the balanced pace, more at a faster calendar. */
+    static int strikeDays() {
+        return GamePace.days(1);
     }
 
     /** Contracts that can run at once for an account of this customer class ({@code CustomerTier} ordinal). */
@@ -188,7 +194,7 @@ public final class ContractService {
                 account.lastDay = today;
                 dirty = true;
             } else if (today > account.lastDay) {
-                int days = (int) Math.min(MAX_CATCH_UP_DAYS, today - account.lastDay);
+                int days = (int) Math.min(GamePace.catchUpDays(), today - account.lastDay);
                 for (int i = 0; i < days; i++) {
                     long day = account.lastDay + i + 1;
                     settleDay(level, accountId, account, day);
@@ -213,7 +219,9 @@ public final class ContractService {
             if (met) {
                 DataCenterApi.deposit(level, accountId, c.centsPerDay);
                 c.daysDone++;
-            } else {
+            } else if (++c.missedDays >= strikeDays()) {
+                // a strike takes as many missed days as fit in the same real time at any calendar pace
+                c.missedDays = 0;
                 c.strikes++;
                 OwnerMessages.toOwner(server, accountId, Component.translatable("data_center_addon.contract.msg.strike",
                         clientName(c), Component.translatable(c.product.translationKey()), c.strikes, MAX_STRIKES)
@@ -330,18 +338,20 @@ public final class ContractService {
         } else if (urgent) {
             days = 2 + random.nextInt(3);
         }
+        // the lengths are balanced at 12 days per Minecraft day; at a faster calendar they last as long in real time
+        days = GamePace.days(days);
         accounts = Math.max(1, Math.min(accounts, free));
         double monthlyUsd = accounts * HostingModeRates.unitUsd(product, today) * PAY_SHARE
                 * tier.income * rarity.pay * Config.contractPayMultiplier() * (urgent ? URGENT_PAY : 1) * negotiation;
         long perDay = Math.max(25, Math.round(monthlyUsd / 30.0 * 100));
         long bonus = perDay * days / 2;
         // the pay already grows with the rarity; the penalty grows by the rarity's own (smaller) factor
-        long penalty = mini ? 0 : Math.round(perDay * (urgent ? 3 : 5) * rarity.penalty / rarity.pay * risk);
+        long penalty = mini ? 0 : Math.round(perDay * (urgent ? 3 : 5) * GamePace.factor() * rarity.penalty / rarity.pay * risk);
         int reputation = (int) Math.round((mini ? 1 : (3 + t * 2 + (urgent ? 2 : 0)) * rarity.reputation) * Config.orderRenown());
 
         int client = pickClient(cls, product, random);
         ContractBook.Contract contract = new ContractBook.Contract(account.nextId++, client, product, accounts, days, perDay, bonus,
-                penalty, reputation, today.toEpochDay() + (urgent ? 0 : OFFER_DAYS - 1));
+                penalty, reputation, today.toEpochDay() + GamePace.mcDays(urgent ? URGENT_OFFER_MC_DAYS : OFFER_MC_DAYS) - 1);
         contract.urgent = urgent;
         contract.mini = mini;
         contract.rarity = rarity;

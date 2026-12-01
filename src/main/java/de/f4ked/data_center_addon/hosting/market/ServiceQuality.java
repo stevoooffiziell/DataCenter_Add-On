@@ -1,5 +1,6 @@
 package de.f4ked.data_center_addon.hosting.market;
 
+import de.f4ked.data_center_addon.hosting.GamePace;
 import com.example.datacenter.hosting.HostingProduct;
 import com.example.datacenter.mining.MiningEra;
 import de.f4ked.data_center_addon.Config;
@@ -61,7 +62,7 @@ public final class ServiceQuality {
         }
         MarketBook book = MarketBook.get(server);
         double ticksPerDay = 24.0 / MiningEra.fictionalHoursPerTick();
-        double alpha = Math.min(1, ticks / (AVERAGE_DAYS * ticksPerDay));
+        double alpha = Math.min(1, ticks / (AVERAGE_DAYS * GamePace.factor() * ticksPerDay));
         double alpha30 = Math.min(1, ticks / (30 * ticksPerDay));
         for (Map.Entry<Key, double[]> e : SAMPLE.entrySet()) {
             double[] s = e.getValue();
