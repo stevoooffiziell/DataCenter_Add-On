@@ -1,7 +1,7 @@
 package de.f4ked.data_center_addon.industry;
 
 import de.f4ked.data_center_addon.Data_center_addon;
-import de.f4ked.data_center_addon.hosting.HostingManagerPayloads;
+import de.f4ked.data_center_addon.core.AddonNetwork;
 import de.f4ked.data_center_addon.industry.hardware.HardwareFabBlockEntity;
 import de.f4ked.data_center_addon.industry.hardware.HardwareFabMenu;
 import de.f4ked.data_center_addon.industry.manager.FactoryManagerMenu;
@@ -110,7 +110,7 @@ public final class IndustryPayloads {
 
     @SubscribeEvent
     static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar(HostingManagerPayloads.NETWORK_VERSION);
+        var registrar = event.registrar(AddonNetwork.VERSION);
         registrar.playToClient(FactorySnapshotPayload.TYPE, FactorySnapshotPayload.STREAM_CODEC,
                 (payload, context) -> FactoryManagerClient.receive(payload.pos(), payload.snapshot()));
         registrar.playToClient(MarketPayload.TYPE, MarketPayload.STREAM_CODEC,

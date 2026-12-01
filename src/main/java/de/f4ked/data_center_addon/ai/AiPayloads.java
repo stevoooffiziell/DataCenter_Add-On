@@ -2,7 +2,7 @@ package de.f4ked.data_center_addon.ai;
 
 import de.f4ked.data_center_addon.Data_center_addon;
 import de.f4ked.data_center_addon.client.ai.AiManagerClient;
-import de.f4ked.data_center_addon.hosting.HostingManagerPayloads;
+import de.f4ked.data_center_addon.core.AddonNetwork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -59,7 +59,7 @@ public final class AiPayloads {
 
     @SubscribeEvent
     static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar(HostingManagerPayloads.NETWORK_VERSION);
+        var registrar = event.registrar(AddonNetwork.VERSION);
         registrar.playToClient(Snapshot.TYPE, Snapshot.STREAM_CODEC,
                 (payload, context) -> AiManagerClient.receive(payload.manager(), payload.snapshot()));
         registrar.playToServer(Change.TYPE, Change.STREAM_CODEC, (payload, context) -> {

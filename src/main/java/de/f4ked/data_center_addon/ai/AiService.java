@@ -4,11 +4,9 @@ import com.example.datacenter.api.DataCenterApi;
 import com.example.datacenter.wallet.OwnerMessages;
 import de.f4ked.data_center_addon.Config;
 import de.f4ked.data_center_addon.Data_center_addon;
-import de.f4ked.data_center_addon.hosting.GamePace;
-import de.f4ked.data_center_addon.hosting.Money;
-import de.f4ked.data_center_addon.hosting.company.CompanyService;
-import de.f4ked.data_center_addon.hosting.company.Research;
-import de.f4ked.data_center_addon.hosting.reputation.Renown;
+import de.f4ked.data_center_addon.core.GamePace;
+import de.f4ked.data_center_addon.core.Money;
+import de.f4ked.data_center_addon.core.Accounts;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -38,8 +36,8 @@ import java.util.UUID;
  *       and costs the penalty.</li>
  *   <li>An inference job pays every day its rate was met {@link #DAY_SHARE} of the time; missed days make
  *       strikes like hosting contracts, {@link #MAX_STRIKES} end it with the penalty.</li>
- *   <li>Finished jobs bring renown and company experience, and count as AI experience, which the research
- *       needs. Failed ones cost renown.</li>
+ *   <li>Finished jobs bring Ruf and experience to the account ({@link Accounts}), and count as AI experience,
+ *       which the AI research needs. Failed ones cost Ruf.</li>
  *   <li>Own models train on the compute left over and on the data in the AI Racks' storage: the more of the
  *       data they want was there while they trained, the better they get. Then their API pays every day for
  *       the share of the day it was served, less with every newer era and every year.</li>
@@ -208,7 +206,7 @@ public final class AiService {
             if (job.progress >= job.need) {
                 account.active.remove(job);
                 DataCenterApi.deposit(level, id, job.payCents);
-                int renown = jobDone(level, id, account, job);
+                String renown = jobDone(level, id, account, job);
                 OwnerMessages.toOwner(level.getServer(), id, Component.translatable("data_center_addon.ai.msg.trained",
                         Component.translatable(job.kind.key()), Money.usd(job.payCents), renown).withStyle(ChatFormatting.GREEN));
                 changed = true;
@@ -231,26 +229,33 @@ public final class AiService {
         return changed || supply > 0;
     }
 
-    /** A finished job: AI experience, renown and company experience. Returns the renown. */
-    private static int jobDone(ServerLevel level, UUID id, AiBook.Account account, AiBook.Job job) {
+    /** Ruf points per finished job, times (1 + the square root of its cards). */
+    static final double RUF_PER_JOB = 0.25;
+
+    /** A finished job: AI experience, Ruf and company experience. Returns the Ruf it brought, as text. */
+    private static String jobDone(ServerLevel level, UUID id, AiBook.Account account, AiBook.Job job) {
         account.jobsDone++;
-        int renown = renown(level, id, job.cards);
-        Renown.add(level, id, renown, Renown.Source.AI);
-        CompanyService.aiJobCompleted(level, id, job.cards);
-        return renown;
+        double ruf = ruf(job.cards);
+        Accounts.addRuf(level.getServer(), id, ruf);
+        Accounts.addExperience(level.getServer(), id, Math.round(4 + 2 * Math.sqrt(job.cards)));
+        return points(ruf);
     }
 
-    /** Renown of a finished job of this many cards, with the company's Public Relations research. */
-    private static int renown(ServerLevel level, UUID id, int cards) {
-        double pr = 1 + Research.PUBLIC_RELATIONS.effect(CompanyService.research(level.getServer(), id, Research.PUBLIC_RELATIONS)) / 100;
-        return (int) Math.round((1 + Math.sqrt(cards)) * Config.orderRenown() * pr);
+    /** Ruf of a finished job of this many cards. */
+    private static double ruf(int cards) {
+        return (1 + Math.sqrt(cards)) * RUF_PER_JOB;
     }
 
-    /** A failed or cancelled job costs half the renown it would have brought. */
-    private static int loseRenown(ServerLevel level, UUID id, AiBook.Job job) {
-        int lost = (int) Math.round((1 + Math.sqrt(job.cards)) * Config.orderRenown() / 2);
-        Renown.add(level, id, -lost, Renown.Source.PENALTIES);
-        return lost;
+    /** A failed or cancelled job costs half the Ruf it would have brought. Returns that, as text. */
+    private static String loseRuf(ServerLevel level, UUID id, AiBook.Job job) {
+        double lost = ruf(job.cards) / 2;
+        Accounts.addRuf(level.getServer(), id, -lost);
+        return points(lost);
+    }
+
+    /** Ruf points with one decimal. */
+    static String points(double ruf) {
+        return String.format(java.util.Locale.ROOT, "%.1f", ruf);
     }
 
     /** The training of an own model is done: its quality from the data, its API's rate and pay. */
@@ -263,8 +268,9 @@ public final class AiService {
         double sales = 1 + AiResearch.SALES.effect(account.research(AiResearch.SALES)) / 100;
         model.payCents = Math.max(100, Math.round(model.size.cards * cardCents / API_PAYBACK_DAYS * model.quality * sales));
         model.finishedDay = DataCenterApi.currentDate(level).toEpochDay();
-        int renown = (int) Math.round(renown(level, id, model.size.cards) * model.quality);
-        Renown.add(level, id, renown, Renown.Source.AI);
+        double ruf = ruf(model.size.cards) * model.quality;
+        Accounts.addRuf(level.getServer(), id, ruf);
+        String renown = points(ruf);
         OwnerMessages.toOwner(level.getServer(), id, Component.translatable("data_center_addon.ai.msg.model_done",
                 modelName(model), Math.round(model.quality * 100), Money.usd(model.payCents), renown).withStyle(ChatFormatting.GREEN));
     }
@@ -313,7 +319,7 @@ public final class AiService {
                 if (day >= job.startDay + job.days) {
                     it.remove();
                     charge(level, id, job);
-                    int lost = loseRenown(level, id, job);
+                    String lost = loseRuf(level, id, job);
                     OwnerMessages.toOwner(server, id, Component.translatable("data_center_addon.ai.msg.late",
                             Component.translatable(job.kind.key()), Money.usd(job.penaltyCents), lost).withStyle(ChatFormatting.RED));
                 }
@@ -335,12 +341,12 @@ public final class AiService {
             if (job.strikes >= MAX_STRIKES) {
                 it.remove();
                 charge(level, id, job);
-                int lost = loseRenown(level, id, job);
+                String lost = loseRuf(level, id, job);
                 OwnerMessages.toOwner(server, id, Component.translatable("data_center_addon.ai.msg.failed",
                         Component.translatable(job.kind.key()), Money.usd(job.penaltyCents), lost).withStyle(ChatFormatting.RED));
             } else if (job.daysDone >= job.days) {
                 it.remove();
-                int renown = jobDone(level, id, account, job);
+                String renown = jobDone(level, id, account, job);
                 OwnerMessages.toOwner(server, id, Component.translatable("data_center_addon.ai.msg.served",
                         Component.translatable(job.kind.key()), job.days, renown).withStyle(ChatFormatting.GREEN));
             }
@@ -483,7 +489,7 @@ public final class AiService {
                     if (job.id == arg) {
                         it.remove();
                         charge(level, id, job);
-                        int lost = loseRenown(level, id, job);
+                        String lost = loseRuf(level, id, job);
                         OwnerMessages.toOwner(level.getServer(), id, Component.translatable("data_center_addon.ai.msg.cancelled",
                                 Component.translatable(job.kind.key()), Money.usd(job.penaltyCents), lost).withStyle(ChatFormatting.RED));
                         book.setDirty();

@@ -1,7 +1,7 @@
 package de.f4ked.data_center_addon.mixin;
 
 import com.example.datacenter.Config;
-import de.f4ked.data_center_addon.hosting.GamePace;
+import de.f4ked.data_center_addon.core.GamePace;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

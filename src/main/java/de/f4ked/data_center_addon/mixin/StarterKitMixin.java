@@ -1,7 +1,7 @@
 package de.f4ked.data_center_addon.mixin;
 
 import com.example.datacenter.StarterKit;
-import de.f4ked.data_center_addon.hosting.HostingContent;
+import de.f4ked.data_center_addon.center.CenterContent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Data Center's starter kit (on first join, on a new island or by command) also holds the add-on's
- * Hosting Manager. {@code grant} returns true only when it handed the kit out, so a player gets the
+ * Control Center. {@code grant} returns true only when it handed the kit out, so a player gets the
  * manager once, with the kit.
  * <p>
  * {@code require = 0}: if a Data Center update changes this method, the kit comes without the manager.
@@ -23,7 +23,7 @@ public abstract class StarterKitMixin {
         if (!cir.getReturnValueZ()) {
             return;
         }
-        ItemStack manager = new ItemStack(HostingContent.MANAGER_ITEM.get());
+        ItemStack manager = new ItemStack(CenterContent.ITEM.get());
         if (!player.getInventory().add(manager)) {
             player.drop(manager, false);
         }

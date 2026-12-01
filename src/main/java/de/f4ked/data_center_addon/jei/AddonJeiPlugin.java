@@ -1,7 +1,7 @@
 package de.f4ked.data_center_addon.jei;
 
 import de.f4ked.data_center_addon.Data_center_addon;
-import de.f4ked.data_center_addon.hosting.Money;
+import de.f4ked.data_center_addon.core.Money;
 import de.f4ked.data_center_addon.industry.Commodity;
 import de.f4ked.data_center_addon.industry.IndustryContent;
 import de.f4ked.data_center_addon.industry.Product;

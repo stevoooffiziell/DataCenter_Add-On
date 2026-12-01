@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "de.f4ked.data_center_addon.mixin",
+  "plugin": "de.f4ked.data_center_addon.bridge.HookCheck",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "CalendarPaceMixin",
@@ -10,10 +11,7 @@
     "ComputeNetMixin",
     "ComputeNetsAccessor",
     "EarlyServersMixin",
-    "HostingCustomersMixin",
     "HostingRackBlockEntityMixin",
-    "HostingReputationInvoker",
-    "HostingReputationMixin",
     "NetNodeAccessor",
     "NewsEventsMixin",
     "PrebuiltServersMixin",

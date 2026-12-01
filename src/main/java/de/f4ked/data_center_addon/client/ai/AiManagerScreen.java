@@ -12,7 +12,7 @@ import de.f4ked.data_center_addon.ai.AiPods;
 import de.f4ked.data_center_addon.ai.AiResearch;
 import de.f4ked.data_center_addon.ai.AiService;
 import de.f4ked.data_center_addon.ai.AiSnapshot;
-import de.f4ked.data_center_addon.hosting.GamePace;
+import de.f4ked.data_center_addon.core.GamePace;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;

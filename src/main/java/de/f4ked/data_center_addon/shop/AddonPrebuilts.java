@@ -17,8 +17,7 @@ import com.example.datacenter.shop.ShopCatalog;
 import com.example.datacenter.shop.ShopCategory;
 import com.example.datacenter.shop.ShopEntry;
 import com.example.datacenter.shop.ShopPricing;
-import de.f4ked.data_center_addon.hosting.contract.ContractRarity;
-import de.f4ked.data_center_addon.hosting.contract.ContractService;
+import de.f4ked.data_center_addon.core.Rarity;
 import com.mojang.logging.LogUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.NonNullList;
@@ -965,8 +964,8 @@ public final class AddonPrebuilts {
                 : cpu > 1 && cpuName != null ? Component.literal(cpu + "x ").append(cpuName)
                 : cpuName != null ? cpuName : Component.empty();
         PrebuiltLine line = build.line();
-        ContractRarity rarity = ContractRarity.of(line.tier);
-        int color = ContractService.color(rarity);
+        Rarity rarity = Rarity.of(line.tier);
+        int color = rarity.color;
         Component name = Component.translatableWithFallback(line.nameKey(), line.fallback(), main);
         server.set(DataComponents.ITEM_NAME, line.tier > 0 ? name.copy().withColor(color) : name);
         List<Component> lore = new ArrayList<>();

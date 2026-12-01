@@ -4,7 +4,7 @@
 	filename: "dca_guide_hosting"
 	group: "51C4EDBC1DD75764"
 	icon: {
-		id: "data_center_addon:hosting_manager"
+		id: "data_center_addon:control_center"
 	}
 	id: "76B5015FD4945FBB"
 	images: [ ]
@@ -48,12 +48,12 @@
 		{
 			dependencies: ["51FD6FAC5D1BB4F8"]
 			icon: {
-				id: "data_center_addon:hosting_manager"
+				id: "data_center_addon:control_center"
 			}
-			id: "688A7FA40995CBF3"
+			id: "697850BD664B6093"
 			rewards: [
 				{
-					id: "2B75B23D57A1399D"
+					id: "5488A8793CDF85FB"
 					item: {
 						components: {
 							"datacenter:payment_cents": 100000
@@ -69,10 +69,10 @@
 			tasks: [
 				{
 					consume_items: false
-					id: "539DD3BCF34B825E"
+					id: "3722A4EE305F2DA1"
 					item: {
 						count: 1
-						id: "data_center_addon:hosting_manager"
+						id: "data_center_addon:control_center"
 					}
 					type: "item"
 				}
@@ -81,187 +81,7 @@
 			y: 1.25d
 		}
 		{
-			dependencies: ["688A7FA40995CBF3"]
-			icon: {
-				id: "minecraft:spyglass"
-			}
-			id: "2806AE19A3C66782"
-			rewards: [
-				{
-					id: "395B75F2F7A4173C"
-					item: {
-						components: {
-							"datacenter:payment_cents": 10000
-						}
-						count: 1
-						id: "datacenter:payment_voucher"
-					}
-					type: "item"
-				}
-			]
-			shape: "circle"
-			size: 1.0d
-			tasks: [
-				{
-					id: "33831268A2B0D9C2"
-					type: "checkmark"
-				}
-			]
-			x: 3.5d
-			y: 0.0d
-		}
-		{
-			dependencies: ["2806AE19A3C66782"]
-			icon: {
-				id: "minecraft:player_head"
-			}
-			id: "25DA207F0D0D635C"
-			rewards: [
-				{
-					id: "696D462D3EDB1F29"
-					item: {
-						components: {
-							"datacenter:payment_cents": 10000
-						}
-						count: 1
-						id: "datacenter:payment_voucher"
-					}
-					type: "item"
-				}
-			]
-			shape: "circle"
-			size: 1.0d
-			tasks: [
-				{
-					id: "33C8441926FAABFE"
-					type: "checkmark"
-				}
-			]
-			x: 5.25d
-			y: 1.25d
-		}
-		{
-			dependencies: ["25DA207F0D0D635C"]
-			icon: {
-				id: "minecraft:lever"
-			}
-			id: "615E03E0E73336B0"
-			rewards: [
-				{
-					id: "72A076C7AC0C1FE9"
-					item: {
-						components: {
-							"datacenter:payment_cents": 10000
-						}
-						count: 1
-						id: "datacenter:payment_voucher"
-					}
-					type: "item"
-				}
-			]
-			shape: "circle"
-			size: 1.0d
-			tasks: [
-				{
-					id: "519AB43D296DF3F7"
-					type: "checkmark"
-				}
-			]
-			x: 7.0d
-			y: 0.0d
-		}
-		{
-			dependencies: ["615E03E0E73336B0"]
-			icon: {
-				id: "minecraft:writable_book"
-			}
-			id: "2ADA2F3196A10406"
-			rewards: [
-				{
-					id: "7C2C7A8E1EFA8D1E"
-					item: {
-						components: {
-							"datacenter:payment_cents": 30000
-						}
-						count: 1
-						id: "datacenter:payment_voucher"
-					}
-					type: "item"
-				}
-			]
-			shape: "circle"
-			size: 1.0d
-			tasks: [
-				{
-					id: "46DDAEC77B9E035A"
-					type: "checkmark"
-				}
-			]
-			x: 8.75d
-			y: 1.25d
-		}
-		{
-			dependencies: ["2ADA2F3196A10406"]
-			icon: {
-				id: "minecraft:gold_ingot"
-			}
-			id: "566E73DAA26CC95E"
-			rewards: [
-				{
-					id: "7C7D829C9A9E5D9D"
-					item: {
-						components: {
-							"datacenter:payment_cents": 50000
-						}
-						count: 1
-						id: "datacenter:payment_voucher"
-					}
-					type: "item"
-				}
-			]
-			shape: "circle"
-			size: 1.0d
-			tasks: [
-				{
-					id: "40B75DFF50B22780"
-					type: "checkmark"
-				}
-			]
-			x: 10.5d
-			y: 0.0d
-		}
-		{
-			dependencies: ["566E73DAA26CC95E"]
-			icon: {
-				id: "minecraft:enchanted_book"
-			}
-			id: "655E59151B1FB5DA"
-			rewards: [
-				{
-					id: "5A28EB2363A698F4"
-					item: {
-						components: {
-							"datacenter:payment_cents": 50000
-						}
-						count: 1
-						id: "datacenter:payment_voucher"
-					}
-					type: "item"
-				}
-			]
-			shape: "circle"
-			size: 1.0d
-			tasks: [
-				{
-					id: "5E3CCBBA3F0C1BEC"
-					type: "checkmark"
-				}
-			]
-			x: 12.25d
-			y: 1.25d
-		}
-		{
-			dependencies: ["655E59151B1FB5DA"]
+			dependencies: ["697850BD664B6093"]
 			icon: {
 				id: "data_center_addon:powered_server_panel"
 			}
@@ -292,7 +112,7 @@
 					type: "item"
 				}
 			]
-			x: 14.0d
+			x: 3.5d
 			y: 0.0d
 		}
 	]

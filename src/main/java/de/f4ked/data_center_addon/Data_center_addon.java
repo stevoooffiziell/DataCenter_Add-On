@@ -2,7 +2,7 @@ package de.f4ked.data_center_addon;
 
 import com.mojang.serialization.MapCodec;
 import de.f4ked.data_center_addon.block.PoweredServerPanelBlock;
-import de.f4ked.data_center_addon.hosting.HostingContent;
+import de.f4ked.data_center_addon.center.CenterContent;
 import de.f4ked.data_center_addon.industry.IndustryContent;
 import de.f4ked.data_center_addon.network.HideOriginalNetworkCondition;
 import de.f4ked.data_center_addon.network.NetworkContent;
@@ -54,7 +54,7 @@ public class Data_center_addon {
             .icon(() -> POWERED_SERVER_PANEL_ITEM.get().getDefaultInstance())
             .displayItems((parameters, output) -> {
                 output.accept(POWERED_SERVER_PANEL_ITEM.get());
-                output.accept(HostingContent.MANAGER_ITEM.get());
+                output.accept(CenterContent.ITEM.get());
                 output.acceptAll(NetworkContent.creativeStacks());
                 output.acceptAll(IndustryContent.creativeStacks());
             })
@@ -70,7 +70,7 @@ public class Data_center_addon {
 
     public Data_center_addon(IEventBus modEventBus, ModContainer modContainer) {
         NetworkContent.register(modEventBus);
-        HostingContent.register(modEventBus);
+        CenterContent.register(modEventBus);
         de.f4ked.data_center_addon.ai.AiContent.register(modEventBus);
         de.f4ked.data_center_addon.shop.ShopExtras.register();
         if (net.neoforged.fml.ModList.get().isLoaded("mekanismgenerators")) {
@@ -82,7 +82,6 @@ public class Data_center_addon {
         CREATIVE_MODE_TABS.register(modEventBus);
         CONDITIONS.register(modEventBus);
         modEventBus.addListener(this::registerCapabilities);
-        modEventBus.addListener(Config::onLoad);
         // config/data_center_addon-common.toml
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
     }
