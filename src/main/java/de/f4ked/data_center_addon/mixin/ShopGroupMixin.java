@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import java.util.Arrays;
 
 /**
- * Puts the add-on's partner tabs (Flux) into Data Center's "Partners" group, after its own, and the tabs of
+ * Puts the add-on's partner tabs (Flux, Powah) into Data Center's "Partners" group, after its own, and the tabs of
  * the pre-built tiers into the "Pre-built" group, after Data Center's own (the common tier).
  */
 @Mixin(value = com.example.datacenter.shop.ShopGroup.class, remap = false)
@@ -26,8 +26,9 @@ public abstract class ShopGroupMixin {
         if (!Arrays.asList(categories).contains(ShopCategory.MEKANISM)) {
             return categories;
         }
-        Object[] more = Arrays.copyOf(categories, categories.length + 1, ShopCategory[].class);
-        more[more.length - 1] = AddonCategories.flux();
+        Object[] more = Arrays.copyOf(categories, categories.length + 2, ShopCategory[].class);
+        more[more.length - 2] = AddonCategories.flux();
+        more[more.length - 1] = AddonCategories.powah();
         return more;
     }
 }

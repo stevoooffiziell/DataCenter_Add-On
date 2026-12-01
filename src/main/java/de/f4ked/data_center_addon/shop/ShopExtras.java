@@ -28,6 +28,8 @@ import java.util.function.Supplier;
  *   <li>The devices of Flux Networks, for wireless power from the generators to the server rooms: Flux Plug
  *       and Point, Controller, the three Flux Storages and the Configurator. In their own partner tab
  *       ({@link AddonCategories#flux()}), which only shows with Flux Networks installed.</li>
+ *   <li>Powah's generators, reactors, cells and cables, with lava, clay and uraninite, in the Powah tab
+ *       ({@link PowahShop}).</li>
  * </ul>
  */
 public final class ShopExtras {
@@ -75,6 +77,7 @@ public final class ShopExtras {
             ShopCatalog.register(new ShopEntry(AddonCategories.flux(), stack("fluxnetworks", FLUX_ITEMS[i]),
                     FLUX_PRICES[i], MiningEra.FROM_WORLD_START));
         }
+        PowahShop.register();
     }
 
     /** The item of another mod, or nothing while it is missing. */

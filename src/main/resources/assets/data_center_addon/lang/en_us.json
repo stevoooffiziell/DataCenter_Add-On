@@ -699,6 +699,8 @@
   "data_center_addon.contract.msg.no_places": "A client wants %s× %s, but you only have %s places free. Free up places first.",
   "shop.tab.flux": "Flux",
   "shop.vendor.flux": "Flux Networks",
+  "shop.tab.powah": "Powah",
+  "shop.vendor.powah": "Powah",
   "data_center_addon.industry.sales.tab": "Factory",
   "data_center_addon.market.tab": "Commodities",
   "data_center_addon.market.column.good": "Good",

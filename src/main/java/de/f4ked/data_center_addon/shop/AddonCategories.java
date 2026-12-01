@@ -7,6 +7,7 @@ import com.example.datacenter.shop.ShopCategory;
  */
 public final class AddonCategories {
     private static ShopCategory flux;
+    private static ShopCategory powah;
     private static ShopCategory[] prebuilt;
     /** The names of the pre-built tiers' tabs after the common one (Data Center's own PREBUILT). */
     public static final String[] PREBUILT_TIERS = {"PREBUILT_UNCOMMON", "PREBUILT_RARE", "PREBUILT_EPIC", "PREBUILT_LEGENDARY"};
@@ -20,6 +21,14 @@ public final class AddonCategories {
             flux = ShopCategory.valueOf("FLUX");
         }
         return flux;
+    }
+
+    /** The partner tab of Powah; like every partner tab it only shows with the mod installed. */
+    public static ShopCategory powah() {
+        if (powah == null) {
+            powah = ShopCategory.valueOf("POWAH");
+        }
+        return powah;
     }
 
     /** The pre-built tab of a tier: 0 is Data Center's own, 1 to 4 the add-on's. */
