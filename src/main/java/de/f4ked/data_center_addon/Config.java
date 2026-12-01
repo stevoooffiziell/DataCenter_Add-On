@@ -35,6 +35,7 @@ public final class Config {
     private static final ModConfigSpec.DoubleValue SHARED_NET_SHARE;
     private static final ModConfigSpec.DoubleValue SHARED_RESOURCE_NEED;
     private static final ModConfigSpec.DoubleValue RESEARCH_COST;
+    private static final ModConfigSpec.DoubleValue RUNNING_COSTS;
     private static final ModConfigSpec.DoubleValue PURCHASE_PRICES;
     private static final ModConfigSpec.DoubleValue SALES_PRICES;
     private static final ModConfigSpec.DoubleValue MACHINE_SPEED;
@@ -50,7 +51,7 @@ public final class Config {
     private static final ModConfigSpec.BooleanValue CABLE_REACH_LIMITS;
     private static final ModConfigSpec.BooleanValue INSTALL_QUESTS;
 
-    // Fine-tuning of 1.x, now fixed. The balance simulation of alpha.3 will set them.
+    // Fine-tuning of 1.x, now fixed. Checked in play during the beta.
     /** Sales Terminal: dollars (at full price) of one product sold recently until its price is halfway to the floor. */
     private static final double SALES_HALF_LIFE_USD = 5_000;
     /** Sales Terminal: in-game days for the sold amount to fade by half. */
@@ -112,6 +113,14 @@ public final class Config {
                         "disk). 1.0 = Data Center's values, where one server holds a whole market; higher values mean more",
                         "servers for the same customers.")
                 .defineInRange("sharedResourceNeed", 3.0, 1.0, 10.0);
+        builder.pop();
+
+        builder.comment("The company's books: the monthly statement and the running costs.").push("economy");
+        RUNNING_COSTS = builder
+                .comment("Multiplier for the running costs the add-on books at the close of each in-world month (staff and",
+                        "floor space, growing with the expansion stage; the garage is free). 0 turns them off. Power, the",
+                        "technicians and the bank's interest are billed by Data Center and stay as they are.")
+                .defineInRange("runningCosts", 1.0, 0.0, 5.0);
         builder.pop();
 
         builder.comment("AI racks and the AI Manager.").push("ai");
@@ -220,6 +229,10 @@ public final class Config {
 
     public static double researchCost() {
         return SPEC.isLoaded() ? RESEARCH_COST.get() : 1.0;
+    }
+
+    public static double runningCosts() {
+        return SPEC.isLoaded() ? RUNNING_COSTS.get() : 1.0;
     }
 
     public static double purchasePrices() {

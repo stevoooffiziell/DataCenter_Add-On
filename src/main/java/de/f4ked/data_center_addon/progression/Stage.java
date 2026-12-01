@@ -7,29 +7,31 @@ import java.util.Locale;
 
 /**
  * The five expansion stages, from the first rack to the hyperscaler. A stage's goals have to be met, all at the
- * same time, to reach the next one. The thresholds are a first proposal; the balance simulation of alpha.3 will
- * set them.
+ * same time, to reach the next one. The thresholds come from the balance simulation ({@code gradlew balanceReport}):
+ * a model player reaches stage 2 after about 1 hour, 3 after 4, 4 after 10 and 5 after 20 hours of play.
  */
 public enum Stage {
     GARAGE(349, List.of(
-            new Goal(Goal.Kind.RUNNING, 2),
-            new Goal(Goal.Kind.CUSTOMERS, 25),
-            new Goal(Goal.Kind.RUF, 30))),
+            new Goal(Goal.Kind.RUNNING, 3),
+            new Goal(Goal.Kind.CUSTOMERS, 100),
+            new Goal(Goal.Kind.RUF, 35))),
     SERVER_ROOM(599, List.of(
             new Goal(Goal.Kind.ROOM, CertificationTier.TIER_I.level),
             new Goal(Goal.Kind.RUNNING, 6),
-            new Goal(Goal.Kind.CUSTOMERS, 150),
-            new Goal(Goal.Kind.RUF, 50))),
+            new Goal(Goal.Kind.CUSTOMERS, 300),
+            new Goal(Goal.Kind.RUF, 55))),
     DATA_CENTER(849, List.of(
             new Goal(Goal.Kind.ROOM, CertificationTier.TIER_II.level),
             new Goal(Goal.Kind.UPS, 1),
             new Goal(Goal.Kind.GREEN, 50),
-            new Goal(Goal.Kind.RUF, 65))),
+            new Goal(Goal.Kind.CUSTOMERS, 1800),
+            new Goal(Goal.Kind.RUF, 75))),
     CAMPUS(1000, List.of(
             new Goal(Goal.Kind.ROOM, CertificationTier.TIER_III.level),
             new Goal(Goal.Kind.AI_PODS, 1),
             new Goal(Goal.Kind.COLD_PLATES, 4),
-            new Goal(Goal.Kind.RUF, 80))),
+            new Goal(Goal.Kind.CUSTOMERS, 3300),
+            new Goal(Goal.Kind.RUF, 85))),
     HYPERSCALER(1000, List.of());
 
     private static final Stage[] VALUES = values();

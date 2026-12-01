@@ -103,6 +103,11 @@ public final class Accounts {
         AccountBook.get(server).setDirty();
     }
 
+    /** Marks the save dirty after a change through {@link Account#ledger()}. */
+    public static void changed(MinecraftServer server) {
+        AccountBook.get(server).setDirty();
+    }
+
     /** The last in-world day the daily step ran for (epoch day), or -1. */
     public static long lastDay(MinecraftServer server) {
         return AccountBook.get(server).lastDay;

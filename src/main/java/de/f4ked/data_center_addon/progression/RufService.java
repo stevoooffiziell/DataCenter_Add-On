@@ -19,22 +19,16 @@ import java.util.concurrent.ConcurrentHashMap;
  * The one Ruf (0 to 100), and how it reaches Data Center.
  * <ul>
  *   <li><b>Uptime:</b> the Hosting Racks report every tick how many places served and how many were down. Once a
- *       day the Ruf moves {@link #DAILY_RATE} of the way towards what the day's uptime is worth: 100 at full
+ *       day the Ruf moves {@link Rates#RUF_DAILY_RATE} of the way towards what the day's uptime is worth: 100 at full
  *       uptime, 90 at 99 %, 0 at 90 % and less ({@link #target}). A day without hosting leaves it as it is.</li>
  *   <li><b>Events:</b> AI jobs (and later contracts) add or take points directly; a crash from heat takes
- *       {@link #CRASH}.</li>
+ *       {@link Rates#RUF_CRASH}.</li>
  *   <li><b>Customer classes:</b> Data Center's hosting reputation (0 to 1000 points) decides which customers come
  *       and what they pay. It is set from the Ruf (ten points per Ruf point), capped by the expansion stage
  *       ({@link Stage#reputationCap}). Data Center's own gains and losses no longer apply.</li>
  * </ul>
  */
 public final class RufService {
-    /** Share of the way to the day's target the Ruf moves per in-world day. */
-    static final double DAILY_RATE = 0.03;
-    /** What a crash takes from the Ruf at once. */
-    static final double CRASH = 3;
-    /** Uptime below which the day is worth nothing. */
-    private static final double WORTHLESS_UPTIME = 0.90;
 
     /** Per owner: places served and places down since the last daily step. */
     private static final Map<UUID, double[]> LEDGER = new ConcurrentHashMap<>();
@@ -60,16 +54,16 @@ public final class RufService {
             return;
         }
         MinecraftServer server = level.getServer();
-        Accounts.addRuf(server, owner, -CRASH);
+        Accounts.addRuf(server, owner, -Rates.RUF_CRASH);
         String where = pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
-        Accounts.notify(server, owner, "data_center_addon.ruf.msg.crash", Math.round(CRASH), where);
+        Accounts.notify(server, owner, "data_center_addon.ruf.msg.crash", Math.round(Rates.RUF_CRASH), where);
         OwnerMessages.toOwner(server, owner, Component.translatable("data_center_addon.ruf.msg.crash",
-                Math.round(CRASH), where).withStyle(ChatFormatting.RED));
+                Math.round(Rates.RUF_CRASH), where).withStyle(ChatFormatting.RED));
     }
 
     /** What a day at this uptime is worth, 0 to 100. */
     static double target(double uptime) {
-        return 100 * Math.max(0, Math.min(1, (uptime - WORTHLESS_UPTIME) / (1 - WORTHLESS_UPTIME)));
+        return Rates.rufTarget(uptime);
     }
 
     /**
@@ -90,10 +84,8 @@ public final class RufService {
             }
             UUID owner = e.getKey();
             Account account = Accounts.get(server, owner);
-            double rate = DAILY_RATE * Research.SERVICE_QUALITY.factor(account.research(Research.SERVICE_QUALITY.name()));
-            double keep = Math.pow(1 - Math.min(1, rate), Math.max(1, days));
-            double target = target(served / (served + down));
-            double next = target + (account.ruf() - target) * keep;
+            double factor = Research.SERVICE_QUALITY.factor(account.research(Research.SERVICE_QUALITY.name()));
+            double next = Rates.rufAfter(account.ruf(), target(served / (served + down)), days, factor);
             Accounts.addRuf(server, owner, next - account.ruf());
         }
     }

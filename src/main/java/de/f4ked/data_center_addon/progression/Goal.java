@@ -1,12 +1,10 @@
 package de.f4ked.data_center_addon.progression;
 
-import com.example.datacenter.certification.CertificationTier;
-import net.minecraft.network.chat.Component;
-
 import java.util.Locale;
 
 /**
- * One goal of an expansion stage: a figure of the company that has to reach {@code target}.
+ * One goal of an expansion stage: a figure of the company that has to reach {@code target}. Plain data, so the
+ * balance simulation reads the same goals; {@link GoalText} puts them into words.
  *
  * @param kind   what is counted
  * @param target the value to reach
@@ -37,19 +35,5 @@ public record Goal(Kind kind, double target) {
 
     public boolean met(double value) {
         return value >= target;
-    }
-
-    /** "Room certified Tier II", "150 hosting customers": the goal as text. */
-    public Component text() {
-        Object target = kind == Kind.ROOM
-                ? Component.translatable(CertificationTier.ofLevel((int) this.target).translationKey())
-                : (Object) Math.round(this.target);
-        return Component.translatable(kind.key(), target);
-    }
-
-    /** The current value as text, in the goal's unit. */
-    public String value(double value) {
-        return kind == Kind.ROOM ? Component.translatable(CertificationTier.ofLevel((int) value).translationKey()).getString()
-                : String.valueOf(Math.round(Math.floor(value)));
     }
 }

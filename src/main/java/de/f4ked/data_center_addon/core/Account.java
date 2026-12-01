@@ -1,5 +1,7 @@
 package de.f4ked.data_center_addon.core;
 
+import de.f4ked.data_center_addon.economy.Ledger;
+import de.f4ked.data_center_addon.economy.LedgerNbt;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -39,6 +41,8 @@ public final class Account {
     final Deque<Notice> notices = new ArrayDeque<>();
     /** Whether the owner has been told that this world's 1.x company was not carried over. */
     boolean told1x;
+    /** The books: the running month and the statements of the last two years. */
+    Ledger ledger = new Ledger();
 
     public double ruf() {
         return ruf;
@@ -55,6 +59,11 @@ public final class Account {
     /** The level of a research node (0 = not researched). */
     public int research(String node) {
         return research.getOrDefault(node, 0);
+    }
+
+    /** The books; changed only through {@link Accounts}. */
+    public Ledger ledger() {
+        return ledger;
     }
 
     /** The notices, newest first. */
@@ -81,6 +90,7 @@ public final class Account {
             list.add(notice.save());
         }
         tag.put("notices", list);
+        tag.put("ledger", LedgerNbt.save(ledger));
         return tag;
     }
 
@@ -100,6 +110,7 @@ public final class Account {
                 account.notices.addLast(Notice.load((CompoundTag) notice));
             }
         }
+        account.ledger = LedgerNbt.load(tag.getCompound("ledger"));
         return account;
     }
 }

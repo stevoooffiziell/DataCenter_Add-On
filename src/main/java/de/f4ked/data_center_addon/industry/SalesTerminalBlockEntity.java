@@ -1,5 +1,7 @@
 package de.f4ked.data_center_addon.industry;
 
+import de.f4ked.data_center_addon.economy.Bookkeeping;
+import de.f4ked.data_center_addon.economy.Item;
 import com.example.datacenter.api.DataCenterApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -186,6 +188,7 @@ public class SalesTerminalBlockEntity extends BlockEntity implements MenuProvide
         long whole = (long) Math.floor(owedCents);
         if (whole > 0) {
             DataCenterApi.deposit(server, account, whole);
+            Bookkeeping.record(server, account, Item.INDUSTRY, whole);
             owedCents -= whole;
             revenueCents += whole;
         }

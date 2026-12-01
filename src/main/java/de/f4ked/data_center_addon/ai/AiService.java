@@ -1,5 +1,7 @@
 package de.f4ked.data_center_addon.ai;
 
+import de.f4ked.data_center_addon.economy.Bookkeeping;
+import de.f4ked.data_center_addon.economy.Item;
 import com.example.datacenter.api.DataCenterApi;
 import com.example.datacenter.wallet.OwnerMessages;
 import de.f4ked.data_center_addon.Config;
@@ -7,6 +9,7 @@ import de.f4ked.data_center_addon.Data_center_addon;
 import de.f4ked.data_center_addon.core.GamePace;
 import de.f4ked.data_center_addon.core.Money;
 import de.f4ked.data_center_addon.core.Accounts;
+import de.f4ked.data_center_addon.progression.Rates;
 import de.f4ked.data_center_addon.progression.Research;
 import de.f4ked.data_center_addon.progression.ResearchService;
 import net.minecraft.ChatFormatting;
@@ -208,6 +211,7 @@ public final class AiService {
             if (job.progress >= job.need) {
                 account.active.remove(job);
                 DataCenterApi.deposit(level, id, job.payCents);
+                Bookkeeping.record(level, id, Item.AI, job.payCents);
                 String renown = jobDone(level, id, account, job);
                 OwnerMessages.toOwner(level.getServer(), id, Component.translatable("data_center_addon.ai.msg.trained",
                         Component.translatable(job.kind.key()), Money.usd(job.payCents), renown).withStyle(ChatFormatting.GREEN));
@@ -239,7 +243,7 @@ public final class AiService {
         account.jobsDone++;
         double ruf = ruf(job.cards);
         Accounts.addRuf(level.getServer(), id, ruf);
-        Accounts.addExperience(level.getServer(), id, Math.round(4 + 2 * Math.sqrt(job.cards)));
+        Accounts.addExperience(level.getServer(), id, Rates.aiJobExperience(job.cards));
         return points(ruf);
     }
 
@@ -333,6 +337,7 @@ public final class AiService {
             job.samplesMet = 0;
             if (met) {
                 DataCenterApi.deposit(level, id, job.payCents);
+                Bookkeeping.record(level, id, Item.AI, job.payCents);
                 job.daysDone++;
             } else if (++job.missedDays >= GamePace.days(1)) {
                 job.missedDays = 0;
@@ -375,6 +380,7 @@ public final class AiService {
             long pay = Math.round(model.payCents * value * model.share);
             if (pay > 0) {
                 DataCenterApi.deposit(level, id, pay);
+                Bookkeeping.record(level, id, Item.AI, pay);
                 model.earnedCents += pay;
             }
         }
@@ -402,7 +408,9 @@ public final class AiService {
 
     private static void charge(ServerLevel level, UUID id, AiBook.Job job) {
         long take = Math.min(job.penaltyCents, Math.max(0, DataCenterApi.balanceCents(level, id)));
-        DataCenterApi.withdraw(level, id, take);
+        if (take > 0 && DataCenterApi.withdraw(level, id, take)) {
+            Bookkeeping.record(level, id, Item.AI, -take);
+        }
     }
 
     /** A new offer: a job of the current era (or an earlier one), sized in accelerator cards of the day. */

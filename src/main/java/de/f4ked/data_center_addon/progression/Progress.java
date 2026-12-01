@@ -23,16 +23,12 @@ import java.util.UUID;
 
 /**
  * The expansion stages at work: every few seconds each company's goals are checked, and a company that meets
- * all goals of its stage moves up (with a notice and {@link #STAGE_EXPERIENCE} experience per new stage). Once
+ * all goals of its stage moves up (with a notice and {@link Rates#STAGE_EXPERIENCE} experience per new stage). Once
  * per in-world day the Ruf follows the uptime ({@link RufService#daily}) and running customers bring experience.
  */
 @EventBusSubscriber(modid = Data_center_addon.MODID)
 public final class Progress {
     private static final int CHECK_TICKS = 100;
-    /** Experience for reaching a stage, times the stage's number. */
-    static final long STAGE_EXPERIENCE = 50;
-    /** Experience per in-world day: this times the square root of the company's hosting customers. */
-    static final double CUSTOMER_EXPERIENCE = 0.5;
     /** Days caught up at most after a long sleep. */
     private static final int MAX_CATCH_UP_DAYS = 90;
 
@@ -108,7 +104,7 @@ public final class Progress {
         for (UUID owner : List.copyOf(Accounts.all(server).keySet())) {
             double customers = customers(overworld, owner);
             if (customers > 0) {
-                Accounts.addExperience(server, owner, CUSTOMER_EXPERIENCE * Math.sqrt(customers) * days);
+                Accounts.addExperience(server, owner, Rates.customerExperience(customers) * days);
             }
         }
     }
@@ -126,7 +122,7 @@ public final class Progress {
         }
         Stage next = Stage.of(stage.number() + 1);
         Accounts.setStage(server, owner, next.number());
-        long experience = STAGE_EXPERIENCE * next.number();
+        long experience = Rates.STAGE_EXPERIENCE * next.number();
         Accounts.addExperience(server, owner, experience);
         Accounts.notify(server, owner, "data_center_addon.stage.msg.up", next.number(), next.key(), experience);
         OwnerMessages.toOwner(server, owner, Component.translatable("data_center_addon.stage.msg.up", next.number(),

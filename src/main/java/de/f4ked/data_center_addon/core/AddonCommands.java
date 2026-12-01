@@ -7,6 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import de.f4ked.data_center_addon.Data_center_addon;
 import de.f4ked.data_center_addon.bridge.HookReport;
+import de.f4ked.data_center_addon.progression.GoalText;
 import de.f4ked.data_center_addon.progression.Progress;
 import de.f4ked.data_center_addon.progression.Research;
 import de.f4ked.data_center_addon.progression.ResearchService;
@@ -75,8 +76,8 @@ public final class AddonCommands {
                 Component.translatable(next.key())), false);
         for (Progress.GoalStatus goal : Progress.status(player.server, owner)) {
             MutableComponent line = Component.literal(goal.met() ? "  ✔ " : "  ✘ ")
-                    .append(goal.goal().text())
-                    .append(Component.literal(" (" + goal.goal().value(goal.value()) + ")"));
+                    .append(GoalText.text(goal.goal()))
+                    .append(Component.literal(" (" + GoalText.value(goal.goal(), goal.value()) + ")"));
             source.sendSuccess(() -> line.withStyle(goal.met() ? ChatFormatting.GREEN : ChatFormatting.GRAY), false);
         }
         return Command.SINGLE_SUCCESS;

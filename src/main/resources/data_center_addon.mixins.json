@@ -30,7 +30,8 @@
     "RackThermalSimulationMixin",
     "AsicMinerBlockEntityMixin",
     "MachineBlockEntityMixin",
-    "UpsBlockEntityMixin"
+    "UpsBlockEntityMixin",
+    "GridConnectionBlockEntityMixin"
   ],
   "client": [
     "AbstractContainerScreenAccessor",

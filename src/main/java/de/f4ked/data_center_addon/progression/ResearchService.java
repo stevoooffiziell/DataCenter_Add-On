@@ -1,5 +1,7 @@
 package de.f4ked.data_center_addon.progression;
 
+import de.f4ked.data_center_addon.economy.Bookkeeping;
+import de.f4ked.data_center_addon.economy.Item;
 import com.example.datacenter.api.DataCenterApi;
 import com.example.datacenter.wallet.OwnerMessages;
 import de.f4ked.data_center_addon.Config;
@@ -100,6 +102,7 @@ public final class ResearchService {
                 DataCenterApi.deposit(level, owner, cost);
                 result = Result.EXPERIENCE;
             } else {
+                Bookkeeping.record(level, owner, Item.RESEARCH, -cost);
                 Accounts.setResearch(server, owner, node.name(), next);
                 CACHE.clear();
                 Accounts.notify(server, owner, "data_center_addon.research.msg.done", node.key(), next);

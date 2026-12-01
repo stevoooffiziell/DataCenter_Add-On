@@ -162,6 +162,11 @@ dependencies {
     compileOnly "mekanism:Mekanism:${mekanism_version}"
     compileOnly "mekanism:Mekanism:${mekanism_version}:generators"
 
+    // Unit tests and the balance simulation (pure Java, no game needed)
+    testImplementation platform('org.junit:junit-bom:5.11.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
     // Example mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
@@ -182,6 +187,25 @@ dependencies {
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}
+
+// The balance simulation: a model player through all five expansion stages, with the add-on's own stage goals,
+// Ruf, experience and running costs. Writes build/reports/balance/balance.md.
+tasks.register('balanceReport', JavaExec) {
+    group = 'verification'
+    description = 'Runs the balance simulation and writes build/reports/balance/balance.md'
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'de.f4ked.data_center_addon.balance.BalanceSimulation'
+    args layout.buildDirectory.file('reports/balance/balance.md').get().asFile.absolutePath
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

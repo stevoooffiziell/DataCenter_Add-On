@@ -4,6 +4,9 @@ import com.example.datacenter.api.DataCenterApi;
 import com.example.datacenter.component.StorageSpec;
 import com.example.datacenter.hosting.HostingRackBlockEntity;
 import com.example.datacenter.hosting.HostingReputation;
+import com.example.datacenter.wallet.Wallet;
+import de.f4ked.data_center_addon.economy.Bookkeeping;
+import de.f4ked.data_center_addon.economy.Item;
 import de.f4ked.data_center_addon.part.HostingStorageBoost;
 import de.f4ked.data_center_addon.progression.Research;
 import de.f4ked.data_center_addon.progression.ResearchService;
@@ -26,6 +29,7 @@ import java.util.UUID;
  *       capacity of the add-on's storage parts (more with the owner's Storage Density research).</li>
  *   <li>Its service of the tick (places served and down) goes to the one Ruf ({@link RufService}) instead of
  *       Data Center's reputation points; so does a crash from heat. Data Center's points are set from the Ruf.</li>
+ *   <li>The rent it pays out is booked on its company's monthly statement ({@link Bookkeeping}).</li>
  * </ul>
  * {@code require = 0}: if a Data Center update changes this method, the hooks stop and Data Center's own
  * reputation applies again.
@@ -74,6 +78,19 @@ public abstract class HostingRackBlockEntityMixin {
         HostingRackBlockEntity rack = (HostingRackBlockEntity) (Object) this;
         if (rack.getLevel() instanceof ServerLevel level) {
             RufService.crash(level, rack.getBlockPos(), data_center_addon$owner());
+        }
+    }
+
+    /** The rent of the tick: paid as before, and booked as hosting income. */
+    @Redirect(
+            method = "runLoadout",
+            at = @At(value = "INVOKE", target = "Lcom/example/datacenter/wallet/Wallet;addUsdCents(J)V"),
+            require = 0)
+    private void data_center_addon$bookRent(Wallet wallet, long cents) {
+        wallet.addUsdCents(cents);
+        HostingRackBlockEntity rack = (HostingRackBlockEntity) (Object) this;
+        if (cents != 0 && rack.getLevel() instanceof ServerLevel level) {
+            Bookkeeping.record(level, data_center_addon$owner(), Item.HOSTING, cents);
         }
     }
 

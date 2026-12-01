@@ -1,5 +1,7 @@
 package de.f4ked.data_center_addon.industry;
 
+import de.f4ked.data_center_addon.economy.Bookkeeping;
+import de.f4ked.data_center_addon.economy.Item;
 import com.example.datacenter.api.DataCenterApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -193,6 +195,7 @@ public class PurchaseTerminalBlockEntity extends BlockEntity implements MenuProv
             case WITHDRAW_ALL -> {
                 if (budgetCents > 0) {
                     DataCenterApi.deposit(level, id, budgetCents);
+                    Bookkeeping.record(level, id, Item.PURCHASES, budgetCents);
                     budgetCents = 0;
                 }
             }
@@ -205,6 +208,7 @@ public class PurchaseTerminalBlockEntity extends BlockEntity implements MenuProv
         long take = Math.min(cents, Math.max(0, DataCenterApi.balanceCents(level, id)));
         if (take > 0 && DataCenterApi.withdraw(level, id, take)) {
             budgetCents += take;
+            Bookkeeping.record(level, id, Item.PURCHASES, -take);
         }
     }
 
@@ -231,6 +235,7 @@ public class PurchaseTerminalBlockEntity extends BlockEntity implements MenuProv
         if (fromWallet > 0 && !DataCenterApi.withdraw(level, id, fromWallet)) {
             return 0;
         }
+        Bookkeeping.record(level, id, Item.PURCHASES, -fromWallet);
         budgetCents -= fromBudget;
         spentCents += cost;
         IndustryStats.get(level.getServer()).bought(id, c, affordable, cost, date.toEpochDay());
@@ -284,6 +289,7 @@ public class PurchaseTerminalBlockEntity extends BlockEntity implements MenuProv
     void refund(ServerLevel level) {
         if (budgetCents > 0 && account != null) {
             DataCenterApi.deposit(level, account, budgetCents);
+            Bookkeeping.record(level, account, Item.PURCHASES, budgetCents);
             budgetCents = 0;
         }
     }
