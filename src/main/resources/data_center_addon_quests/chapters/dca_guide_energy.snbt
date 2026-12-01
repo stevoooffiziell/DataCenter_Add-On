@@ -1,0 +1,319 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "dca_guide_energy"
+	group: "51C4EDBC1DD75764"
+	icon: {
+		id: "powah:energy_cell_starter"
+	}
+	id: "7E3C2E1BF220F7A1"
+	images: [ ]
+	order_index: 5
+	quest_links: [ ]
+	quests: [
+		{
+			icon: {
+				id: "minecraft:redstone"
+			}
+			id: "4963149C39DAB0E6"
+			rewards: [
+				{
+					id: "31597EE9CB8F6DA8"
+					item: {
+						components: {
+							"datacenter:payment_cents": 1000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "hexagon"
+			size: 1.5d
+			tasks: [
+				{
+					id: "2A4BB73083D54549"
+					type: "checkmark"
+				}
+			]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["4963149C39DAB0E6"]
+			icon: {
+				id: "datacenter:shop"
+			}
+			id: "4D52F2C3DA3ECA47"
+			rewards: [
+				{
+					id: "200875285B5F9592"
+					item: {
+						components: {
+							"datacenter:payment_cents": 2000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					id: "61374DA5AB9FB7F6"
+					type: "checkmark"
+				}
+			]
+			x: 1.75d
+			y: 1.25d
+		}
+		{
+			dependencies: ["4D52F2C3DA3ECA47"]
+			icon: {
+				id: "powah:magmator_starter"
+			}
+			id: "757D63E0321D341B"
+			rewards: [
+				{
+					id: "63F0EEAD7C1751DD"
+					item: {
+						components: {
+							"datacenter:payment_cents": 5000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					consume_items: false
+					id: "3B94E06A35DA3DF8"
+					item: {
+						count: 1
+						id: "powah:magmator_starter"
+					}
+					type: "item"
+				}
+			]
+			x: 3.5d
+			y: 0.0d
+		}
+		{
+			dependencies: ["757D63E0321D341B"]
+			icon: {
+				id: "powah:energy_cable_starter"
+			}
+			id: "4510CD0804985C35"
+			rewards: [
+				{
+					id: "3FBDED8EDEB83408"
+					item: {
+						components: {
+							"datacenter:payment_cents": 2000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					consume_items: false
+					id: "582F09C8C51A8CC6"
+					item: {
+						count: 8
+						id: "powah:energy_cable_starter"
+					}
+					type: "item"
+				}
+			]
+			x: 5.25d
+			y: 1.25d
+		}
+		{
+			dependencies: ["4510CD0804985C35"]
+			icon: {
+				id: "powah:energy_cell_starter"
+			}
+			id: "7B2A52C5FFB71A36"
+			rewards: [
+				{
+					id: "5FD7614DF94807C4"
+					item: {
+						components: {
+							"datacenter:payment_cents": 5000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					consume_items: false
+					id: "7CF85F921BEBEB76"
+					item: {
+						count: 1
+						id: "powah:energy_cell_starter"
+					}
+					type: "item"
+				}
+			]
+			x: 7.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["7B2A52C5FFB71A36"]
+			icon: {
+				id: "powah:energizing_orb"
+			}
+			id: "29F0A3FB2D5F76DF"
+			rewards: [
+				{
+					id: "649382E71BF85731"
+					item: {
+						components: {
+							"datacenter:payment_cents": 10000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					consume_items: false
+					id: "34387982C248B1FC"
+					item: {
+						count: 1
+						id: "powah:energizing_orb"
+					}
+					type: "item"
+				}
+			]
+			x: 8.75d
+			y: 1.25d
+		}
+		{
+			dependencies: ["29F0A3FB2D5F76DF"]
+			icon: {
+				id: "powah:thermo_generator_basic"
+			}
+			id: "54179BD645D3EDBD"
+			rewards: [
+				{
+					id: "79E63D86088A468C"
+					item: {
+						components: {
+							"datacenter:payment_cents": 10000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					consume_items: false
+					id: "22A7B2B39F9D8EBB"
+					item: {
+						count: 1
+						id: "powah:thermo_generator_basic"
+					}
+					type: "item"
+				}
+			]
+			x: 10.5d
+			y: 0.0d
+		}
+		{
+			dependencies: ["54179BD645D3EDBD"]
+			icon: {
+				id: "powah:uraninite"
+			}
+			id: "52B2964D867D599C"
+			rewards: [
+				{
+					id: "45841FACFB5B2014"
+					item: {
+						components: {
+							"datacenter:payment_cents": 10000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					consume_items: false
+					id: "4A358C7B64977537"
+					item: {
+						count: 4
+						id: "powah:uraninite"
+					}
+					type: "item"
+				}
+			]
+			x: 12.25d
+			y: 1.25d
+		}
+		{
+			dependencies: ["52B2964D867D599C"]
+			icon: {
+				id: "powah:reactor_starter"
+			}
+			id: "2D4538F6799CD6E9"
+			rewards: [
+				{
+					id: "6171FC4E218559FA"
+					item: {
+						components: {
+							"datacenter:payment_cents": 50000
+						}
+						count: 1
+						id: "datacenter:payment_voucher"
+					}
+					type: "item"
+				}
+			]
+			shape: "circle"
+			size: 1.0d
+			tasks: [
+				{
+					consume_items: false
+					id: "756C6411692B3E89"
+					item: {
+						count: 36
+						id: "powah:reactor_starter"
+					}
+					type: "item"
+				}
+			]
+			x: 14.0d
+			y: 0.0d
+		}
+	]
+}

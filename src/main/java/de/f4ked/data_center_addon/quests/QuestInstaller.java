@@ -35,8 +35,9 @@ import java.util.Properties;
  * that. It copies the add-on's chapter files, adds its two chapter groups and merges its titles and
  * texts into the lang files. Nothing else in the quest book is touched. A marker file remembers which
  * version is installed, so the chapters are only rewritten when the add-on brings new ones, and a
- * chapter the pack maker deleted is not brought back until then. {@code installQuests = false} in the
- * config turns it off.
+ * chapter the pack maker deleted is not brought back until then. A chapter about another mod's items
+ * ({@code requires.<chapter>=<mod>} in the manifest, e.g. the Energy chapter for Powah) is only installed
+ * while that mod is loaded. {@code installQuests = false} in the config turns it off.
  * <p>
  * FTB Library's SNBT reader and writer are used through reflection, so FTB Quests stays optional.
  */
@@ -69,7 +70,16 @@ public final class QuestInstaller {
             }
             manifest.load(in);
         }
-        String hash = manifest.getProperty("hash", "");
+        // the installed state: the chapters' hash and which of the chapters that need another mod can be installed,
+        // so adding or removing that mod installs again
+        StringBuilder state = new StringBuilder(manifest.getProperty("hash", ""));
+        for (String chapter : list(manifest, "chapters")) {
+            String mod = required(manifest, chapter);
+            if (mod != null) {
+                state.append('|').append(chapter).append('=').append(ModList.get().isLoaded(mod));
+            }
+        }
+        String hash = state.toString();
         Path marker = folder.resolve(MARKER);
         if (Files.exists(marker) && Files.readString(marker, StandardCharsets.UTF_8).trim().equals(hash)) {
             return;
@@ -82,6 +92,12 @@ public final class QuestInstaller {
 
         Files.createDirectories(folder.resolve("chapters"));
         for (String chapter : list(manifest, "chapters")) {
+            String mod = required(manifest, chapter);
+            if (mod != null && !ModList.get().isLoaded(mod)) {
+                // its items would not exist: leave it out, and take it away if it came with the mod before
+                Files.deleteIfExists(folder.resolve("chapters/" + chapter + ".snbt"));
+                continue;
+            }
             try (InputStream in = resource("chapters/" + chapter + ".snbt")) {
                 if (in != null) {
                     Files.copy(in, folder.resolve("chapters/" + chapter + ".snbt"), StandardCopyOption.REPLACE_EXISTING);
@@ -145,6 +161,13 @@ public final class QuestInstaller {
     private static InputStream resource(String path) throws IOException {
         Path file = ModList.get().getModFileById(Data_center_addon.MODID).getFile().findResource(SOURCE + path);
         return Files.exists(file) ? Files.newInputStream(file) : null;
+    }
+
+    /** The mod a chapter needs ({@code requires.<chapter>} in the manifest), or null. */
+    @Nullable
+    private static String required(Properties manifest, String chapter) {
+        String mod = manifest.getProperty("requires." + chapter, "").trim();
+        return mod.isEmpty() ? null : mod;
     }
 
     private static List<String> list(Properties manifest, String key) {

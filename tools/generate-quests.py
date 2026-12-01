@@ -588,7 +588,67 @@ GUIDE = [
           '&e• &fVerhandlung&r für bessere Bezahlung,',
           '&e• &fModellgrößen&r und eine &fDatenpipeline&r für größere eigene Modelle mit weniger Daten.']),
     ]),
+    ('energy', 'powah:energy_cell_starter', 'Energy', '6 · Energie', [
+        ('power', 'minecraft:redstone', C, 1000, 'Power for the racks', 'Strom für die Racks',
+         ['Every rack draws the &freal wattage&r of its parts in &fFE per tick&r: CPUs, graphics cards, drives, fans and switches.',
+          'A few full racks soon need more than wind turbines and small generators can give.',
+          '',
+          'This chapter shows how to power a data center with &6Powah&r: from a lava generator in the first year to a reactor.'],
+         ['Jedes Rack zieht die &fechte Leistung&r seiner Teile in &fFE pro Tick&r: CPUs, Grafikkarten, Laufwerke, Lüfter und Switches.',
+          'Ein paar volle Racks brauchen schnell mehr, als Windräder und kleine Generatoren liefern.',
+          '',
+          'Dieses Kapitel zeigt, wie du ein Rechenzentrum mit &6Powah&r versorgst: vom Lava-Generator im ersten Jahr bis zum Reaktor.']),
+        ('shop', 'datacenter:shop', C, 2000, 'The Powah tab', 'Der Reiter Powah',
+         ['The Shop has a &fPowah&r tab among the partners: generators, solar panels, reactor blocks, energy cells and cables of every tier.',
+          '',
+          'Generators are priced by their output. The higher tiers arrive over the years: &fHardened&r 2002, &fBlazing&r 2006, &fNiotic&r 2010, &fSpirited&r 2015, &fNitro&r 2020.',
+          'The tab also sells &flava&r, &fclay&r and &furaninite&r, for worlds without them.'],
+         ['Der Shop hat unter den Partnern einen Reiter &fPowah&r: Generatoren, Solarpanels, Reaktorblöcke, Energiezellen und Kabel aller Stufen.',
+          '',
+          'Generatoren kosten nach ihrer Leistung. Die höheren Stufen kommen mit den Jahren: &fHardened&r 2002, &fBlazing&r 2006, &fNiotic&r 2010, &fSpirited&r 2015, &fNitro&r 2020.',
+          'Der Reiter verkauft auch &fLava&r, &fTon&r und &fUranit&r, für Welten ohne diese Rohstoffe.']),
+        ('magmator', 'powah:magmator_starter', ('powah:magmator_starter', 1, None), 5000, 'Power from lava', 'Strom aus Lava',
+         ['The &fMagmator&r burns lava: fill it with lava buckets or pipe lava in.',
+          'A lava bucket costs &a$2&r in the Powah tab, so a Magmator keeps a first rack running from day one.'],
+         ['Der &fMagmator&r verbrennt Lava: Fülle ihn mit Lavaeimern oder leite Lava hinein.',
+          'Ein Lavaeimer kostet im Reiter Powah &a2 $&r, also hält ein Magmator vom ersten Tag an ein erstes Rack am Laufen.']),
+        ('cable', 'powah:energy_cable_starter', ('powah:energy_cable_starter', 8, None), 2000, 'Energy cables', 'Energiekabel',
+         ['&fEnergy cables&r carry FE from the generators to the racks. Every tier carries more.',
+          'Racks take FE from any side; the &fPowered Server Room Panel&r carries it through the server room wall.'],
+         ['&fEnergiekabel&r bringen FE von den Generatoren zu den Racks. Jede Stufe trägt mehr.',
+          'Racks nehmen FE von jeder Seite; das &fPowered Server Room Panel&r leitet es durch die Wand des Serverraums.']),
+        ('cell', 'powah:energy_cell_starter', ('powah:energy_cell_starter', 1, None), 5000, 'Store the power', 'Strom speichern',
+         ['An &fEnergy Cell&r stores FE and evens out the load.',
+          'Racks that lose power stop serving: cells keep them running while a generator refuels or the sun goes down.'],
+         ['Eine &fEnergiezelle&r speichert FE und gleicht die Last aus.',
+          'Racks ohne Strom bedienen niemanden mehr: Zellen halten sie am Laufen, während ein Generator nachtankt oder die Sonne untergeht.']),
+        ('orb', 'powah:energizing_orb', ('powah:energizing_orb', 1, None), 10000, 'The Energizing Orb', 'Die Energizing Orb',
+         ['Powah\'s higher tiers are crafted from &fenergized&r materials. Place an &fEnergizing Orb&r with &fEnergizing Rods&r around it and power the rods.',
+          'Put the ingredients into the orb: it turns them into energized steel and crystals. The guide book in Powah lists every recipe.'],
+         ['Powahs höhere Stufen werden aus &fenergetisierten&r Materialien gecraftet. Stelle eine &fEnergizing Orb&r auf, &fEnergizing Rods&r drumherum, und versorge die Rods mit Strom.',
+          'Lege die Zutaten in die Orb: Sie macht daraus energetisierten Stahl und Kristalle. Das Handbuch von Powah zeigt jedes Rezept.']),
+        ('thermo', 'powah:thermo_generator_basic', ('powah:thermo_generator_basic', 1, None), 10000, 'Heat and coolant', 'Hitze und Kühlung',
+         ['A &fThermo Generator&r makes power from heat below it - lava, magma - and needs a coolant such as water.',
+          'It burns no fuel, so once it is built it costs nothing to run.',
+          '',
+          'The &fFurnator&r burns coal and wood, and &fSolar Panels&r work by day without anything at all.'],
+         ['Ein &fThermo Generator&r erzeugt Strom aus Hitze unter ihm - Lava, Magma - und braucht ein Kühlmittel wie Wasser.',
+          'Er verbraucht keinen Brennstoff, kostet also nach dem Bau nichts mehr.',
+          '',
+          'Der &fFurnator&r verbrennt Kohle und Holz, und &fSolarpanels&r arbeiten tagsüber ganz ohne Brennstoff.']),
+        ('uraninite', 'powah:uraninite', ('powah:uraninite', 4, None), 10000, 'Uraninite', 'Uranit',
+         ['&fUraninite&r fuels the reactor. Mine it, or buy it for &a$20&r in the Powah tab.'],
+         ['&fUranit&r ist der Brennstoff des Reaktors. Baue es ab oder kaufe es für &a20 $&r im Reiter Powah.']),
+        ('reactor', 'powah:reactor_starter', ('powah:reactor_starter', 36, None), 50000, 'The reactor', 'Der Reaktor',
+         ['The &fReactor&r is built from &f36 reactor blocks&r and gives by far the most power - enough for a hall of AI Racks.',
+          'Feed it uraninite and keep it cool; the higher tiers give up to 500,000 FE per tick.'],
+         ['Der &fReaktor&r wird aus &f36 Reaktorblöcken&r gebaut und liefert mit Abstand am meisten Strom - genug für eine Halle voller AI-Racks.',
+          'Füttere ihn mit Uranit und halte ihn kühl; die höheren Stufen liefern bis zu 500.000 FE pro Tick.']),
+    ]),
 ]
+
+# Chapters that are only installed with another mod: they show that mod's items.
+REQUIRES = {'energy': 'powah'}
 
 DECADES = [('1990s', '1990er', 1991, 1999), ('2000s', '2000er', 2000, 2009), ('2010s', '2010er', 2010, 2019), ('2020s', '2020er', 2020, 2029)]
 
@@ -791,6 +851,8 @@ def main():
         f.write(f'groups={",".join(groups)}\n')
         f.write(f'chapters={",".join(sorted(chapters))}\n')
         f.write('locales=en_us,de_de\n')
+        for ckey, mod in sorted(REQUIRES.items()):
+            f.write(f'requires.dca_guide_{ckey}={mod}\n')
     quests = sum(len(c['quests']) for c in chapters.values())
     print(f'Wrote {len(chapters)} chapters with {quests} quests, {len(en)} lang entries per language.')
 
