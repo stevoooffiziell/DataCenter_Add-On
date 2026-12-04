@@ -55,6 +55,7 @@ public class Data_center_addon {
             .displayItems((parameters, output) -> {
                 output.accept(POWERED_SERVER_PANEL_ITEM.get());
                 output.accept(CenterContent.ITEM.get());
+                output.accept(CenterContent.TABLET.get());
                 output.acceptAll(NetworkContent.creativeStacks());
                 output.acceptAll(IndustryContent.creativeStacks());
             })

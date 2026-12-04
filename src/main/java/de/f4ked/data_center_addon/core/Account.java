@@ -39,6 +39,8 @@ public final class Account {
     final Map<String, Integer> research = new HashMap<>();
     /** Newest first. */
     final Deque<Notice> notices = new ArrayDeque<>();
+    /** How many of the newest notices the owner has not looked at in the Control Center yet. */
+    int unread;
     /** Whether the owner has been told that this world's 1.x company was not carried over. */
     boolean told1x;
     /** The books: the running month and the statements of the last two years. */
@@ -66,6 +68,11 @@ public final class Account {
         return ledger;
     }
 
+    /** Notices filed since the owner last opened the notices in the Control Center. */
+    public int unread() {
+        return Math.min(unread, notices.size());
+    }
+
     /** The notices, newest first. */
     public List<Notice> notices() {
         return List.copyOf(notices);
@@ -78,6 +85,7 @@ public final class Account {
         tag.putDouble("experienceFraction", experienceFraction);
         tag.putInt("stage", stage);
         tag.putBoolean("told1x", told1x);
+        tag.putInt("unread", unread);
         CompoundTag levels = new CompoundTag();
         research.forEach((node, level) -> {
             if (level > 0) {
@@ -101,6 +109,7 @@ public final class Account {
         account.experienceFraction = Math.max(0, Math.min(1, tag.getDouble("experienceFraction")));
         account.stage = Math.max(FIRST_STAGE, Math.min(LAST_STAGE, tag.getInt("stage")));
         account.told1x = tag.getBoolean("told1x");
+        account.unread = Math.max(0, tag.getInt("unread"));
         CompoundTag levels = tag.getCompound("research");
         for (String node : levels.getAllKeys()) {
             account.research.put(node, Math.max(0, levels.getInt(node)));

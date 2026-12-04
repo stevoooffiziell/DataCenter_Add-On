@@ -28,8 +28,8 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * The {@code /dca} command. Until the Control Center opens (alpha.4) it is the way to see the company and to
- * research:
+ * The {@code /dca} command: the company and its research in chat, for servers and players who prefer it to the
+ * Control Center:
  * <ul>
  *   <li>{@code /dca company}: stage, Ruf, experience and the goals of the stage.</li>
  *   <li>{@code /dca research}: the research tree with levels and costs; {@code /dca research <node>} buys the

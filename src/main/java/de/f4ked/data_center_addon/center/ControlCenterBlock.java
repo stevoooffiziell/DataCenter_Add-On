@@ -3,7 +3,7 @@ package de.f4ked.data_center_addon.center;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -18,8 +18,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The Hosting Manager: a management terminal that lists the customers, their share and the income of
- * every hosting rack on the compute network it is cabled into, and changes the racks' products.
+ * The Control Center: the one manager of 2.0. Using it opens the screen with the company's overview, its
+ * stage, research, Ruf and notices ({@link CenterPayloads}). It needs no cabling; it always shows the company
+ * of the player who uses it.
  */
 public class ControlCenterBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<ControlCenterBlock> CODEC = simpleCodec(ControlCenterBlock::new);
@@ -51,11 +52,10 @@ public class ControlCenterBlock extends HorizontalDirectionalBlock {
         return state.getValue(FACING).getAxis() == Direction.Axis.Z ? SHAPE_NS : SHAPE_EW;
     }
 
-    /** Until the Control Center arrives (2.0.0-alpha.4) it only says so. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide) {
-            player.displayClientMessage(Component.translatable("data_center_addon.control_center.coming"), false);
+        if (player instanceof ServerPlayer server) {
+            CenterPayloads.open(server, CenterPayloads.Mode.BLOCK);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

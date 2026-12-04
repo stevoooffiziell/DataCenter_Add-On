@@ -145,7 +145,17 @@ public final class Accounts {
         while (account.notices.size() > Account.MAX_NOTICES) {
             account.notices.removeLast();
         }
+        account.unread = Math.min(Account.MAX_NOTICES, account.unread + 1);
         AccountBook.get(server).setDirty();
+    }
+
+    /** The owner has seen every notice (they opened the notices in the Control Center). */
+    public static void markRead(MinecraftServer server, UUID owner) {
+        Account account = get(server, owner);
+        if (account.unread != 0) {
+            account.unread = 0;
+            AccountBook.get(server).setDirty();
+        }
     }
 
     /** Notes whether the world still holds a 1.x company, which 2.0 starts over from. */

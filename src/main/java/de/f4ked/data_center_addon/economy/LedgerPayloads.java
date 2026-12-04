@@ -65,25 +65,32 @@ public final class LedgerPayloads {
         return new Statement(year, month, cents, buf.readLong(), buf.readLong());
     }
 
+    /** Writes a {@link View}; the Control Center sends it too. */
+    public static void writeView(FriendlyByteBuf buf, View view) {
+        write(buf, view.current());
+        buf.writeVarInt(view.history().size());
+        view.history().forEach(s -> write(buf, s));
+        buf.writeLong(view.staff());
+        buf.writeLong(view.space());
+    }
+
+    public static View readView(FriendlyByteBuf buf) {
+        Statement current = read(buf);
+        int n = buf.readVarInt();
+        List<Statement> history = new ArrayList<>(Math.min(n, Ledger.HISTORY));
+        for (int i = 0; i < n; i++) {
+            Statement s = read(buf);
+            if (i < Ledger.HISTORY) {
+                history.add(s);
+            }
+        }
+        return new View(current, List.copyOf(history), buf.readLong(), buf.readLong());
+    }
+
     public record History(View view) implements CustomPacketPayload {
         public static final Type<History> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Data_center_addon.MODID, "ledger_history"));
         public static final StreamCodec<FriendlyByteBuf, History> STREAM_CODEC = StreamCodec.of(
-                (buf, h) -> {
-                    write(buf, h.view.current());
-                    buf.writeVarInt(h.view.history().size());
-                    h.view.history().forEach(s -> write(buf, s));
-                    buf.writeLong(h.view.staff());
-                    buf.writeLong(h.view.space());
-                },
-                buf -> {
-                    Statement current = read(buf);
-                    int n = Math.min(Ledger.HISTORY, buf.readVarInt());
-                    List<Statement> history = new ArrayList<>(n);
-                    for (int i = 0; i < n; i++) {
-                        history.add(read(buf));
-                    }
-                    return new History(new View(current, List.copyOf(history), buf.readLong(), buf.readLong()));
-                });
+                (buf, h) -> writeView(buf, h.view), buf -> new History(readView(buf)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -114,7 +121,8 @@ public final class LedgerPayloads {
         });
     }
 
-    static View view(MinecraftServer server, UUID owner) {
+    /** The statements of a company as the screens show them. */
+    public static View view(MinecraftServer server, UUID owner) {
         Ledger ledger = Bookkeeping.ledger(server, owner);
         long[] costs = Bookkeeping.runningCosts(server, owner);
         return new View(Bookkeeping.preview(server, owner), ledger.history(), costs[0], costs[1]);

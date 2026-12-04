@@ -45,7 +45,7 @@ public final class Bookkeeping {
     /** Months of running costs charged at most at one close, after a long sleep. */
     static final int MAX_MONTHS = 12;
     /** Ruf lost at a close whose running costs could not be paid in full. */
-    static final double UNPAID_RUF = 3;
+    public static final double UNPAID_RUF = 3;
 
     private Bookkeeping() {
     }

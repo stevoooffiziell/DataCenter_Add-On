@@ -22,7 +22,9 @@ public final class Unlocks {
         /** Factory Manager and Chip Fab: industry as a full branch. */
         FULL_INDUSTRY(3),
         /** The AI Manager. */
-        AI(3);
+        AI(3),
+        /** The Control Tablet: the Control Center from anywhere. */
+        REMOTE(2);
 
         public final int stage;
 
